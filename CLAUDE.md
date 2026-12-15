@@ -5,7 +5,7 @@
 ## Grundregler
 - **En artifact per kursdel.** Uppdatera alltid den befintliga artifacten. Skapa aldrig en ny artifact för en ändring.
 - **Koden i repot är originalet.** Ändra filen i `kursdelar/<del>/index.html`, publicera den till kursdelens artifact och committa samma fil.
-- **Varje ändring som publiceras får en version.** Höj versionen i CHANGELOG.md och i tabellen i README.md, committa och tagga som `<del>-vX.Y.Z`.
+- **Varje ändring som publiceras får en version.** Höj versionen i CHANGELOG.md och i tabellen i README.md, committa och skapa en release på GitHub med taggen `<del>-vX.Y.Z` och titeln `<Del> X.Y.Z`. Taggar går inte att pusha från Claudes git, så releasen skapas på github.com/himlaklar/stumpes-lab/releases/new i Karolinas Chrome.
 - **Ärenden hanteras i GitHub Issues.** Hänvisa till ärendet i commit-meddelandet (till exempel `Rättar #3`) och skriv i CHANGELOG vilka ärenden versionen löser.
 
 ## Kursdelar
