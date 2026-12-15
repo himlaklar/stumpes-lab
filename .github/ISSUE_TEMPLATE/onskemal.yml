@@ -1,0 +1,23 @@
+name: Önskemål
+description: Något nytt du vill att simulatorn ska kunna
+title: "[Önskemål] "
+labels: ["önskemål"]
+body:
+  - type: dropdown
+    id: del
+    attributes:
+      label: Vilken kursdel?
+      options:
+        - PLC-simulator
+    validations:
+      required: true
+  - type: textarea
+    id: vad
+    attributes:
+      label: Vad vill du kunna göra?
+    validations:
+      required: true
+  - type: textarea
+    id: varfor
+    attributes:
+      label: Varför? Vad ska det hjälpa till med?

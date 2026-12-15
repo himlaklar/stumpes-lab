@@ -1,0 +1,40 @@
+name: Bugg
+description: Något fungerar inte som det ska
+title: "[Bugg] "
+labels: ["bugg"]
+body:
+  - type: dropdown
+    id: del
+    attributes:
+      label: Vilken kursdel?
+      options:
+        - PLC-simulator
+    validations:
+      required: true
+  - type: dropdown
+    id: vy
+    attributes:
+      label: Var i simulatorn?
+      options:
+        - Ladder
+        - Funktionsblock (FBD)
+        - 3D
+        - Spara, dela eller ladda
+        - Annat
+  - type: textarea
+    id: vad
+    attributes:
+      label: Vad hände?
+      description: Beskriv vad du gjorde och vad som hände.
+    validations:
+      required: true
+  - type: textarea
+    id: vantat
+    attributes:
+      label: Vad hade du väntat dig?
+  - type: textarea
+    id: program
+    attributes:
+      label: Ditt program (valfritt)
+      description: Klicka på Spara/ladda i simulatorn, kopiera texten och klistra in den här.
+      render: text

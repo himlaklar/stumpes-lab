@@ -2,10 +2,18 @@
 
 Små egna delar som syts ihop till något som lever. Här samlar jag det jag bygger och provar.
 
-## Projekt
+Varje del körs som en artifact i Claude. Det här repot håller ordning på dem: länkarna, koden för varje version, ändringsloggen och ärendena.
 
-- **[Stumpes PLC](plc/)**: en simulator för PLC-programmering med funktionsblock (FBD) och Ladder. Den körs direkt i webbläsaren, utan installation.
+## Kursdelar
 
-## Köra lokalt
+| Del | Öppna | Kod | Version |
+|---|---|---|---|
+| PLC-simulator (Ladder, funktionsblock och 3D) | [Öppna i Claude](https://claude.ai/artifact/McmeMmbGRtyyqeRnj9atxx) | [kursdelar/plc-simulator](kursdelar/plc-simulator/) | 1.0.0 |
 
-Öppna `index.html` eller `plc/index.html` i en webbläsare.
+## Hitta ett fel eller vill du ha något nytt?
+
+Skapa ett ärende under [Issues](../../issues/new/choose). Välj **Bugg** om något inte fungerar och **Önskemål** om du vill ha något nytt.
+
+## Versioner
+
+Alla ändringar står i [CHANGELOG.md](CHANGELOG.md). Varje version har en tagg, till exempel `plc-simulator-v1.0.0`, så det går att se exakt hur koden såg ut då.
