@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.1.0 – 2026-12-15
+- Knapparna **Rapportera bugg** och **Önskemål** öppnar formulären i GitHub Issues.
+- Knappen **English/Svenska** byter språk på hela gränssnittet. Valet sparas i webbläsaren. Variabelnamnen i exemplen är fortfarande svenska.
+- Guiden finns på engelska och nämner de nya knapparna.
+
 ### 1.0.0 – 2026-12-15
 Första versionen i repot. Innehåller allt som byggts hittills:
 - Ladder med kontakter, spolar, parallellgrenar, timers, räknare och ST-kod.
