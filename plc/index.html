@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stumpes PLC · Stumpes Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a precise engineering workbench, calm and exact
+   IDEA: the FBD view of a PLC programming tool, a cabinet drawing that comes alive
+   PICTURE: the block canvas itself, wires turning signal green when TRUE
+   COLOUR and TYPE: cabinet grey, white blocks, signal green, petrol accent; IBM Plex Sans + Mono for values
+   LAYOUT: toolbar, palette left, canvas centre, inspector right; stacks below 900px */
+:root{color-scheme:light dark;--bg:light-dark(#dde2e7,#12161a);--pane:light-dark(#f3f5f7,#1a1f25);--cv:light-dark(#fbfcfd,#0f1317);--dot:light-dark(#cfd6dd,#262d35);--ink:light-dark(#15202b,#e5eaef);--mut:light-dark(#566472,#93a1ae);--line:light-dark(#c4ccd4,#2e3640);--blk:light-dark(#fff,#20272f);--bd:light-dark(#2c3a48,#8b9cad);--hd:light-dark(#e2e8ee,#2a333d);--io:light-dark(#d3e9ef,#1b3640);--acc:light-dark(#0b6e86,#4fc1dc);--on:light-dark(#15983f,#2fd16a);--off:light-dark(#8e9aa6,#56636f);--num:light-dark(#6d45b8,#b39af0);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;height:100vh;min-height:600px;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+button,select,input{font:inherit;color:inherit}
+button,select{min-height:40px;border:1px solid var(--line);background:var(--pane);border-radius:6px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--bd)}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--pane);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0 10px 0 0;white-space:nowrap}
+#run{background:var(--on);color:#fff;border-color:transparent;font-weight:600;min-width:96px}
+body[data-run="1"] #run{background:var(--bad)}
+.sp{flex:1}
+.stat{display:flex;gap:8px;align-items:center;font:600 13px "IBM Plex Mono",monospace;color:var(--mut)}
+.led{width:12px;height:12px;border-radius:50%;background:var(--off)}body[data-run="1"] .led{background:var(--on);box-shadow:0 0 8px var(--on)}
+#msg{margin:0;padding:6px 14px;font-size:14px;color:var(--mut);background:var(--bg);border-bottom:1px solid var(--line);min-height:32px}
+main{display:grid;grid-template-columns:200px minmax(0,1fr) 290px;min-height:0}
+.pal{overflow:auto;padding:10px;border-right:1px solid var(--line);background:var(--pane)}
+.pal h3{font-size:12px;color:var(--mut);margin:12px 0 4px;font-weight:600}.pal h3:first-child{margin-top:0}
+.pal button{display:flex;width:100%;justify-content:space-between;gap:6px;margin:3px 0;min-height:34px;text-align:left;background:var(--blk)}
+.pal b{font:600 13px "IBM Plex Mono",monospace}.pal span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv{overflow:auto;background:var(--cv);position:relative}
+#svg{display:block;width:2400px;height:1600px;touch-action:none;user-select:none;-webkit-user-select:none;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:20px 20px;font-family:"IBM Plex Sans",sans-serif}
+.insp{overflow:auto;padding:14px;border-left:1px solid var(--line);background:var(--pane)}
+.insp h2{font-size:20px;margin:0 0 4px;line-height:1.2}.insp h2 small{font:600 13px "IBM Plex Mono",monospace;color:var(--mut);margin-left:6px}
+.insp p{margin:0 0 12px}.insp ol{padding-left:20px;margin:0 0 14px}.insp li{margin:0 0 6px}
+.insp label{display:block;font-size:13px;color:var(--mut);margin:10px 0 0}
+.insp input[type=text],.insp input[type=number],.insp select{display:block;width:100%;min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--blk);margin-top:3px}
+.insp input[type=range]{width:100%;margin-top:6px}
+.insp .ck{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px}
+.insp .ck input{width:18px;height:18px}
+.danger{margin-top:16px;color:var(--bad);width:100%}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:12px;color:var(--mut);font-weight:600}
+td.v{text-align:right;font:600 13px "IBM Plex Mono",monospace;white-space:nowrap}
+.v.on{color:var(--on)}.v.off{color:var(--mut)}.v.num{color:var(--num)}
+kbd{font:12px "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--blk)}
+/* svg */
+.bd{fill:var(--blk);stroke:var(--bd);stroke-width:1.5}.hd{fill:var(--hd)}.io .hd{fill:var(--io)}
+.blk{cursor:grab}.blk.sel .bd{stroke:var(--acc);stroke-width:3}
+.ty{font-weight:700;font-size:13px;fill:var(--ink)}.nm{font-size:12px;fill:var(--mut)}
+.ord,.pl,.val{font:500 11px "IBM Plex Mono",monospace;fill:var(--mut)}
+.val.on{fill:var(--on)}.val.num{fill:var(--num)}
+.gate .bd{fill:light-dark(#d4d8dc,#3b444e);stroke:var(--bd);stroke-width:2.5}.gate.sel .bd{stroke:var(--acc);stroke-width:3.5}.gsym{font:400 30px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+.sym{font:700 24px "IBM Plex Sans",sans-serif;fill:var(--mut);opacity:.55}
+.big{font:600 22px "IBM Plex Mono",monospace;fill:var(--num)}
+.st{stroke-width:2}.st.on{stroke:var(--on)}.st.off{stroke:var(--off)}.st.num{stroke:var(--num)}
+.pin{fill:var(--blk);stroke:var(--bd);stroke-width:1.5;pointer-events:none}
+.ph{fill:transparent;cursor:crosshair}.ph:hover{fill:color-mix(in srgb,var(--acc) 25%,transparent)}
+.neg{fill:var(--blk);stroke:var(--bd);stroke-width:1.5}
+.wire{cursor:pointer}.wire .hit{fill:none;stroke:transparent;stroke-width:14}
+.wire .ln{fill:none;stroke-width:2.5}.wire.on .ln{stroke:var(--on);stroke-width:3.5}.wire.off .ln{stroke:var(--off)}.wire.num .ln{stroke:var(--num);stroke-dasharray:7 4}
+.wire.sel .ln{stroke:var(--acc);stroke-width:4.5}
+.tmp{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
+.sw{cursor:pointer}.sw rect{fill:var(--off)}.sw.on rect{fill:var(--on)}.sw circle.k{fill:#fff}
+.pb{fill:var(--hd);stroke:var(--bd);stroke-width:2}.sw.on .pb{fill:var(--on)}
+.sw text{font:600 10px "IBM Plex Sans",sans-serif;fill:var(--mut)}
+.lamp{fill:var(--off);stroke:var(--bd);stroke-width:1.5;transition:fill .15s}.lamp.on{fill:var(--on);filter:drop-shadow(0 0 7px var(--on))}
+.sens .bd{fill:#6a8a22;stroke:#3f5410}.sens .hd{fill:#58741a}.act .bd{fill:#c8261b;stroke:#7d150d}.act .hd{fill:#a51d13}.sens.sel .bd,.act.sel .bd{stroke:var(--acc);stroke-width:3}
+.ion{font-weight:700;font-size:13px;fill:#fff}.ion.on{fill:#ffe14d}.iot{font:600 10px "IBM Plex Mono",monospace;fill:rgb(255 255 255/.7)}
+.sens .sw rect{fill:rgb(0 0 0/.28)}.sens .sw.on rect{fill:#ffe14d}.sens .sw text{fill:#fff}.sens .pb{fill:rgb(255 255 255/.18);stroke:#fff}.sens .sw.on .pb{fill:#ffe14d}.sens .big{fill:#fff}
+.act .lamp{fill:rgb(0 0 0/.28);stroke:#fff}.act .lamp.on{fill:#ffe14d;filter:drop-shadow(0 0 7px #ffe14d)}
+.c .bd{fill:light-dark(#6e747a,#596067);stroke:light-dark(#4b5157,#2c3136);stroke-width:1.5}.c.sel .bd{stroke:var(--acc);stroke-width:3}.c.sens .bd{fill:#6a8a22;stroke:#3f5410}.c.act .bd{fill:#c8261b;stroke:#7d150d}
+.ctt{font-weight:700;font-size:13px;fill:#fff}.c .pl{fill:#eef1f3}.c .sym{fill:#fff}.c .bar{fill:rgb(255 255 255/.3)}.c .fill{fill:#ffe14d}
+.tab{fill:#1c2125}.nmb{fill:rgb(255 255 255/.22)}.c .big{fill:#fff}
+.bar{fill:var(--line)}.fill{fill:var(--acc)}
+.ovl{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;place-items:center;padding:16px;z-index:9}
+.ovl.open{display:grid}
+.dlg{background:var(--pane);border-radius:10px;padding:18px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px}
+.dlg h3{margin:0;font-size:18px}.dlg p{margin:0;color:var(--mut);font-size:14px}
+.dlg textarea{width:100%;min-height:300px;flex:1;font:13px/1.45 "IBM Plex Mono",monospace;background:var(--blk);border:1px solid var(--line);border-radius:6px;padding:10px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.zc{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.zc button{border:0;border-radius:0;min-width:40px;background:var(--blk);padding:0 10px}.zc button+button{border-left:1px solid var(--line)}#zv{min-width:64px;font:600 13px "IBM Plex Mono",monospace}
+.tg[aria-pressed=true]{background:#d97706;color:#fff;border-color:transparent;font-weight:600}.fiow{color:var(--bad);font-size:13px;font-weight:600}
+.blk.armed .bd{stroke:#d97706!important;stroke-width:4!important;stroke-dasharray:7 4}
+.note .bd{fill:light-dark(#fff3b0,#4a4220);stroke:light-dark(#d4b106,#b89a1c);stroke-width:1.5}.note.sel .bd{stroke:var(--acc);stroke-width:3}.nf{fill:light-dark(#e8d675,#6b5e24)}
+.nt{font:13px "IBM Plex Sans",sans-serif;fill:light-dark(#3d3300,#f5ecc0)}.nt.ph0{font-style:italic;opacity:.6}.nl{stroke:light-dark(#b89400,#d8bf4a);stroke-width:1.6;stroke-dasharray:5 4}.nld{fill:light-dark(#b89400,#d8bf4a)}
+.insp textarea.nta{display:block;width:100%;font:15px/1.45 "IBM Plex Sans",sans-serif;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--blk);margin-top:3px;resize:vertical;color:var(--ink)}
+.mq{fill:color-mix(in srgb,var(--acc) 10%,transparent);stroke:var(--acc);stroke-width:1.5;stroke-dasharray:6 4;pointer-events:none}
+.wover{pointer-events:none}.wover path{fill:none}.wo1{stroke:#000;stroke-opacity:.28;stroke-width:3.2;stroke-dasharray:5 4}.wo2{stroke:#fff;stroke-opacity:.75;stroke-width:1.4;stroke-dasharray:5 4}.wo2.on{stroke:#8dffb0;stroke-opacity:.95}.wo2.num{stroke:#d9c8ff}
+body.spc #svg,body.spc #lsvg,body.spc #lcv{cursor:grab}
+.gd p{margin:0 0 10px;color:var(--ink);font-size:15px}.gd{overflow:auto;max-height:62vh}
+.wire.loop .ln{stroke:var(--bad)!important;stroke-dasharray:6 4;stroke-width:3}
+.tabs{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.tabs button{border:0;border-radius:0;min-width:76px;font-weight:600;background:var(--blk)}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+body[data-view=d3] .zv,body:not([data-owner="1"]) .own,body:not([data-view=fbd]) .fb,body:not([data-view=ld]) .ld,body:not([data-view=d3]) .d3{display:none!important}
+#d3pal textarea{width:100%;min-height:250px;font:13px/1.5 "IBM Plex Mono",monospace;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--blk);resize:vertical}
+#s3build{width:100%;margin-top:8px;background:var(--acc);color:#fff;border-color:transparent;font-weight:600}#s3err{color:var(--bad);font-size:13px}#s3err p{margin:6px 0}
+#d3pal details{margin-top:12px;font-size:13px}#d3pal summary{cursor:pointer;font-weight:600}#d3pal details p{margin:8px 0}#d3pal code{font:12px "IBM Plex Mono",monospace;background:var(--blk);padding:1px 4px;border-radius:4px}
+#d3cv{position:relative;overflow:hidden;background:#c9cfd4}#d3cv canvas{display:block;touch-action:none}#d3msg{position:absolute;left:12px;right:12px;bottom:10px;font-size:13px;color:#2c3a48;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.warn{color:var(--bad);font-size:13px}.pal .d3w{width:100%!important}
+/* ladder */
+#lio{position:sticky;top:0;left:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:var(--pane);border-bottom:1px solid var(--line);min-height:58px}
+#lio .lh{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
+#lio .lh~.lh{margin-left:14px}
+.chip{min-height:38px;border-radius:19px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--blk);font-weight:600;font-size:14px;white-space:nowrap}
+.chip.si{background:#5f7d1c;color:#fff;border-color:transparent}.chip.ao{background:#c4261b;color:#fff;border-color:transparent}.chip.si.on,.chip.ao.on{color:#ffe14d}
+.chip.ao i{background:rgb(0 0 0/.3)}.chip.ao.on i{background:#ffe14d;box-shadow:0 0 8px #ffe14d}.chip.si input{color:var(--ink)}
+.chip small{font-weight:400;font-size:11px;opacity:.75}
+.chip i{width:13px;height:13px;border-radius:50%;background:var(--off)}
+.chip b{font:600 13px "IBM Plex Mono",monospace;color:var(--num)}
+.chip input[type=number]{width:64px;min-height:30px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--cv);font-size:16px}
+.chip input[type=range]{width:90px}
+#lsvg{display:block;font-family:"IBM Plex Sans",sans-serif;user-select:none;-webkit-user-select:none}
+.lw{stroke:var(--off);stroke-width:2}.lw.on{stroke:var(--on);stroke-width:3.5}.lw.add{stroke-dasharray:3 4}
+.rail{stroke:var(--bd);stroke-width:5}.rail.on{stroke:var(--on)}
+.ct{stroke:var(--bd);stroke-width:2.5;fill:none}.ct.on{stroke:var(--on);stroke-width:3.5}
+.lbl{font:600 12px "IBM Plex Mono",monospace;fill:var(--ink)}
+.cl{font:600 12px "IBM Plex Mono",monospace;fill:var(--ink)}.cs{font:500 11px "IBM Plex Mono",monospace;fill:var(--mut)}
+.bt{font:700 13px "IBM Plex Sans",sans-serif;fill:var(--ink)}
+.lb{fill:var(--blk);stroke:var(--bd);stroke-width:1.5}.lb.on{stroke:var(--on);stroke-width:3}
+.eh{fill:transparent;cursor:pointer}.le:hover .eh,.eh.br:hover{fill:color-mix(in srgb,var(--acc) 10%,transparent)}
+.eh.sel{fill:color-mix(in srgb,var(--acc) 14%,transparent);stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 3}
+.brsel{fill:none;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
+.slot{cursor:pointer}.slot .sc{fill:var(--cv);stroke:var(--line);stroke-width:1.5}.slot path{stroke:var(--mut);stroke-width:1.6}.slot .sh{fill:transparent}
+.slot:hover .sc,.slot.sel .sc{fill:var(--acc);stroke:var(--acc)}.slot:hover path,.slot.sel path{stroke:#fff}
+.rh{cursor:pointer}.rhit{fill:transparent}.rh:hover .rhit{fill:color-mix(in srgb,var(--acc) 8%,transparent)}.rhit.sel{fill:color-mix(in srgb,var(--acc) 16%,transparent)}
+.rn{font-weight:700;font-size:13px;fill:var(--ink)}.rc{font-size:13px;fill:var(--mut)}
+.bar2{fill:var(--line)}.fill2{fill:var(--acc)}
+.row2{display:flex;gap:8px;margin-top:12px}.row2 button{flex:1}
+.insp h3{font-size:14px;margin:16px 0 0}
+.fl{display:block;font-size:13px;color:var(--mut)}.fl input{display:block;width:100%;min-height:42px;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:0 10px;background:var(--blk);margin-top:4px;color:var(--ink)}
+.pri{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}.pri:disabled{opacity:.5}.dz{color:var(--bad)}
+.svl{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:55vh}.svr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--blk)}.svr b{display:block;overflow-wrap:anywhere}.svr small{color:var(--mut);font-size:12px}
+@media(max-width:900px){body{height:auto;display:block}main{grid-template-columns:minmax(0,1fr)}
+.pal{display:flex;gap:10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.pal div{flex:none;width:170px}
+.cv{height:62vh}.insp{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){.lamp{transition:none}}
+</style></head><body>
+<header class="top">
+<h1>Stumpes PLC</h1>
+<div class="tabs" role="group" aria-label="Språk"><button data-view="ld" aria-pressed="false">Ladder</button><button data-view="fbd" aria-pressed="false">FBD</button><button class="own" data-view="d3" aria-pressed="false">3D</button></div>
+<button id="run">Stoppa</button><button id="step" title="Kör ett programvarv">Ett varv</button><button id="rst" title="Nollställ timers, räknare och minnen">Nollställ</button>
+<select id="cyc" aria-label="Cykeltid"><option value="10">10 ms</option><option value="20">20 ms</option><option value="50" selected>50 ms</option><option value="100">100 ms</option><option value="250">250 ms</option></select>
+<select id="ex" class="own" aria-label="Exempel"><option value="">Exempel…</option></select><select id="svd" aria-label="Sparade program"><option value="">Sparade…</option></select><select id="fst" class="fb" aria-label="Blockstil"><option value="course">Kursstil (AND2, OR2)</option><option value="iec">Symboler (&amp;, ≥1)</option></select>
+<button id="undo" title="Ångra (Ctrl+Z)">Ångra</button><button id="stc">ST-kod</button><button id="hlp" title="Visa guiden">Hjälp</button><button id="shr">Dela länk</button><button id="sav">Spara/ladda</button><button id="clr">Rensa</button>
+<span class="zc zv" role="group" aria-label="Zoom"><button id="zout" aria-label="Zooma ut">−</button><button id="zv" title="Tillbaka till 100 %">100 %</button><button id="zin" aria-label="Zooma in">+</button><button id="zfit" class="fb" title="Visa hela programmet">Anpassa</button></span><button id="fio" class="fb tg" aria-pressed="false" title="Markera återkopplingar som inte går att bygga i Control I/O">Factory I/O-läge</button><span id="fiow" class="fb fiow"></span><span class="sp"></span><span class="stat"><span class="led"></span><span id="mode">RUN</span><span id="cn">0 varv</span></span>
+</header>
+<p id="msg"></p>
+<main><nav class="pal fb" id="pal" aria-label="Block"></nav><nav class="pal ld" id="lpal" aria-label="Ladderdelar"></nav>
+<div class="pal d3" id="d3pal"><div class="d3w"><h3>Beskriv scenen, en del per rad</h3><textarea id="s3txt" spellcheck="false" aria-label="Scenbeskrivning"></textarea><button id="s3build">Bygg scenen</button><div id="s3err"></div>
+<details><summary>Så skriver du</summary><p><code>band B1 längd 8 motor Band</code><br>Ett transportband. Utgången Band startar motorn. Banden läggs efter varandra. Lägg till <code>fart 1.5</code> för annan hastighet (m/s).</p><p><code>matare M1 på B1 var 3</code><br>Lägger en låda på bandet var 3:e sekund. Med <code>matare M1 på B1 styrs av NyLåda</code> kommer en låda när utgången NyLåda går till 1.</p><p><code>sensor S1 på B1 vid 5</code><br>Fotocell 5 m in på bandet. Lägg till <code>nc</code> för omvänd signal.</p><p><code>stopp ST1 på B1 vid 6</code><br>Stoppare som fäller upp och håller lådor när utgången ST1 är 1.</p><p><code>skjutare P1 på B1 vid 6</code><br>Knuffar av lådan från bandet när utgången P1 är 1.</p><p><code>knapp Start</code>, <code>knapp Stopp nc</code>, <code>brytare Auto</code>, <code>nödstopp NS</code><br>Knappar på manöverpanelen. Nödstoppet ger 1 i vila och 0 när det är intryckt.</p><p><code>lampa Kör färg grön</code><br>Signallampa. Färger: grön, röd, gul, blå, vit.</p><p>Rader som börjar med # är kommentarer.</p></details></div></div>
+<div class="cv fb" id="cv"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="cv d3" id="d3cv"><div id="d3msg"></div></div><div class="cv ld" id="lcv"><div id="lio"></div><svg id="lsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<aside class="insp" id="insp"></aside></main>
+<div class="ovl" id="ovl2"><div class="dlg" role="dialog" aria-modal="true" id="d2"></div></div><div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true"><h3 id="dt"></h3><p id="dp"></p><textarea id="dx" spellcheck="false"></textarea><div class="row"><button id="dcopy">Kopiera</button><button id="dload">Läs in</button><button id="dclose">Stäng</button></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const P=(n,t='b')=>({n,t});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cmp=(sym,f,d)=>({g:'Jämförelse',l:'Jämför '+sym,sym,ins:[P('IN1','n'),P('IN2','n')],outs:[P('OUT')],d,ev:(b,i)=>[f(i[0],i[1])]});
+const mth=(sym,l,f)=>({g:'Matematik',l,sym,ins:[P('IN1','n'),P('IN2','n')],outs:[P('OUT','n')],d:l+' av två tal.',ev:(b,i)=>[f(i[0],i[1])]});
+const D={
+IN:{g:'In och ut',l:'Digital ingång',outs:[P('Q')],p:{mode:'toggle',v:false},d:'En knapp eller givare. Klicka på reglaget i blocket. Välj brytare (ligger kvar), slutande tryckknapp (1 när den trycks) eller brytande tryckknapp, NC (1 i vila, 0 när den trycks).',ev:b=>[S3.on&&S3.ctrl=='fbd'&&S3.m.has(b.name)?!!S3.m.get(b.name):(b.p.mode=='nc'?!b.p.v:!!b.p.v)]},
+AIN:{g:'In och ut',l:'Analog ingång',outs:[P('OUT','n')],p:{v:20},d:'Ett mätvärde, till exempel en temperatur. Ändra värdet med reglaget här i panelen.',ev:b=>[+b.p.v]},
+CONST:{g:'In och ut',l:'Konstant',outs:[P('OUT','n')],p:{v:5},d:'Ett fast tal att jämföra eller räkna med.',ev:b=>[+b.p.v]},
+OUT:{g:'In och ut',l:'Digital utgång',ins:[P('Q')],outs:[P('Q')],d:'En aktuator: lampa, motor eller ventil. Lyser när signalen är 1. Utgången till höger skickar vidare samma värde, så att du kan använda aktuatorns läge i logiken, till exempel för självhållning.',ev:(b,i)=>[i[0]]},
+DISP:{g:'In och ut',l:'Visa tal',ins:[P('IN','n')],outs:[],d:'Visar ett tal, till exempel ett räknarvärde.',ev:()=>[]},
+AND:{g:'Logik',l:'OCH',sym:'&',ins:'n',outs:[P('OUT')],p:{n:2},d:'Utgången är 1 bara när alla ingångar är 1.',ev:(b,i)=>[i.every(Boolean)]},
+OR:{g:'Logik',l:'ELLER',sym:'≥1',ins:'n',outs:[P('OUT')],p:{n:2},d:'Utgången är 1 när minst en ingång är 1.',ev:(b,i)=>[i.some(Boolean)]},
+XOR:{g:'Logik',l:'Exklusivt ELLER',sym:'=1',ins:'n',outs:[P('OUT')],p:{n:2},d:'Utgången är 1 när ett udda antal ingångar är 1. Med två ingångar: när de är olika.',ev:(b,i)=>[i.filter(Boolean).length%2==1]},
+NOT:{g:'Logik',l:'ICKE',sym:'1',ins:[P('IN')],outs:[P('OUT')],d:'Inverterar: 1 blir 0 och 0 blir 1. Du kan också negera en ingång direkt genom att dubbelklicka på den.',ev:(b,i)=>[!i[0]]},
+SR:{g:'Vippor',l:'Set-dominant',ins:[P('S1'),P('R')],outs:[P('Q1')],d:'Minne. S1 sätter Q1 till 1, R nollställer. Är båda 1 vinner S1.',ev:(b,i)=>[b.st.q=i[0]||(!i[1]&&!!b.st.q)]},
+RS:{g:'Vippor',l:'Reset-dominant',ins:[P('S'),P('R1')],outs:[P('Q1')],d:'Minne. S sätter Q1 till 1, R1 nollställer. Är båda 1 vinner R1, vilket är det säkra valet för stopp.',ev:(b,i)=>[b.st.q=!i[1]&&(i[0]||!!b.st.q)]},
+R_TRIG:{g:'Flanker',l:'Positiv flank',ins:[P('CLK')],outs:[P('Q')],d:'Ger 1 under exakt ett programvarv när CLK går från 0 till 1.',ev:(b,i)=>{const q=i[0]&&!b.st.m;b.st.m=i[0];return[q]}},
+F_TRIG:{g:'Flanker',l:'Negativ flank',ins:[P('CLK')],outs:[P('Q')],d:'Ger 1 under exakt ett programvarv när CLK går från 1 till 0.',ev:(b,i)=>{const q=!i[0]&&!!b.st.m;b.st.m=i[0];return[q]}},
+TON:{g:'Timers',l:'Tillslagsfördröjning',tm:1,ins:[P('IN')],outs:[P('Q'),P('ET','n')],p:{pt:2000},d:'Q blir 1 när IN har varit 1 under tiden PT. Går IN till 0 börjar tiden om. ET är förfluten tid i ms.',ev:(b,i,dt)=>{const s=b.st,pt=+b.p.pt;s.et=i[0]?Math.min((s.et||0)+dt,pt):0;return[i[0]&&s.et>=pt,s.et]}},
+TOF:{g:'Timers',l:'Frånslagsfördröjning',tm:1,ins:[P('IN')],outs:[P('Q'),P('ET','n')],p:{pt:3000},d:'Q blir 1 direkt när IN blir 1 och ligger kvar tiden PT efter att IN gått till 0.',ev:(b,i,dt)=>{const s=b.st,pt=+b.p.pt;if(i[0]){s.et=0;s.q=true}else if(s.q){s.et=Math.min((s.et||0)+dt,pt);if(s.et>=pt)s.q=false}return[!!s.q,s.et||0]}},
+TP:{g:'Timers',l:'Puls',tm:1,ins:[P('IN')],outs:[P('Q'),P('ET','n')],p:{pt:1000},d:'En positiv flank på IN ger en puls på Q som är exakt PT lång, oavsett hur länge IN är 1.',ev:(b,i,dt)=>{const s=b.st,pt=+b.p.pt;if(!s.on&&i[0]&&!s.pr){s.on=true;s.et=0}if(s.on){s.et=Math.min(s.et+dt,pt);if(s.et>=pt)s.on=false}else if(!i[0])s.et=0;s.pr=i[0];return[!!s.on,s.et||0]}},
+CTU:{g:'Räknare',l:'Uppräknare',cn:1,ins:[P('CU'),P('R')],outs:[P('Q'),P('CV','n')],p:{pv:5},d:'Räknar upp CV med 1 för varje positiv flank på CU. Q blir 1 när CV ≥ PV. R nollställer.',ev:(b,i)=>{const s=b.st;s.cv=s.cv||0;if(i[1])s.cv=0;else if(i[0]&&!s.m&&s.cv<32767)s.cv++;s.m=i[0];return[s.cv>=+b.p.pv,s.cv]}},
+CTD:{g:'Räknare',l:'Nedräknare',cn:1,ins:[P('CD'),P('LD')],outs:[P('Q'),P('CV','n')],p:{pv:5},d:'LD laddar CV med PV. Varje positiv flank på CD räknar ner. Q blir 1 när CV ≤ 0.',ev:(b,i)=>{const s=b.st;if(s.cv===undefined)s.cv=+b.p.pv;if(i[1])s.cv=+b.p.pv;else if(i[0]&&!s.m&&s.cv>-32768)s.cv--;s.m=i[0];return[s.cv<=0,s.cv]}},
+GT:cmp('>',(a,b)=>a>b,'OUT är 1 när IN1 är större än IN2.'),
+GE:cmp('≥',(a,b)=>a>=b,'OUT är 1 när IN1 är större än eller lika med IN2.'),
+LT:cmp('<',(a,b)=>a<b,'OUT är 1 när IN1 är mindre än IN2.'),
+EQ:cmp('=',(a,b)=>a==b,'OUT är 1 när IN1 och IN2 är lika.'),
+ADD:mth('+','Summa',(a,b)=>a+b),SUB:mth('−','Skillnad',(a,b)=>a-b),MUL:mth('×','Produkt',(a,b)=>a*b),DIV:mth('÷','Kvot',(a,b)=>b?a/b:0),
+NOTE:{g:'Övrigt',l:'Anteckning',outs:[],p:{text:'',w:200,links:[]},d:'En ruta för egna anteckningar. Påverkar inte programmet. Håll Ctrl och klicka på anteckningen, och klicka sedan på ett block för att koppla ihop dem.',ev:()=>[]},
+SEL:{g:'Matematik',l:'Väljare',ins:[P('G'),P('IN0','n'),P('IN1','n')],outs:[P('OUT','n')],d:'Skickar vidare IN0 när G är 0 och IN1 när G är 1.',ev:(b,i)=>[i[0]?i[2]:i[1]]}};
+const GATE=new Set(['AND','OR','XOR','NOT']),IO=new Set(['IN','AIN','CONST','OUT','DISP']),FB=new Set(['SR','RS','R_TRIG','F_TRIG','TON','TOF','TP','CTU','CTD']);
+const PF={TON:'T',TOF:'T',TP:'T',CTU:'C',CTD:'C',SR:'SR',RS:'RS',R_TRIG:'RT',F_TRIG:'FT',IN:'X',AIN:'Givare ',OUT:'Y',DISP:'Visning '};
+const ins=b=>{const x=D[b.t].ins;return x=='n'?Array.from({length:+b.p.n},(_,k)=>P('IN'+(k+1))):(x||[])};
+const fmt=v=>v===undefined?'–':typeof v=='boolean'?(v?'1':'0'):Number.isInteger(v)?String(v):v.toFixed(2);
+const fmtT=ms=>(ms/1000).toLocaleString('sv-SE',{maximumFractionDigits:2})+' s';
+const snap10=v=>Math.max(20,Math.round(v/10)*10);
+let S3={ctrl:'ld',m:new Map(),on:false},pressC=0,fstyle='course',view='ld',msel=new Set(),act=null,actM=null,blocks=[],wires=[],nid=1,sel=null,drag=null,pressed=null,lastTap={t:0},run=false,timer=0,last=0,cycles=0,hist=[],lastSnap='';
+const byId=id=>blocks.find(b=>b.id==id);
+function init(b){const d=D[b.t];b.p={...(d.p||{}),...(b.p||{})};b.neg=b.neg||{};b.st={};b.i=[];b.o=d.outs.map(o=>o.t=='b'?false:0);b.name=b.name||'';if(b.t=='NOTE')b.p.links=[...(b.p.links||[])];b.x=+b.x||40;b.y=+b.y||40;return b}
+function geo(b){if(b.t=='NOTE'){const w=+b.p.w||200,n=Math.max(1,wrapNote(b.p.text||'x',w).length);return{w,h:Math.max(40,14+n*18),ph:0,iy:()=>0,oy:()=>0}}if(IO.has(b.t))return{w:130,h:66,iy:()=>44,oy:()=>44};if(GATE.has(b.t)&&fstyle!='course'){const n=ins(b).length,h=Math.max(60,n*24+24);return{w:76,h,ph:h,iy:k=>n==1?h/2:(h-(n-1)*24)/2+k*24,oy:()=>h/2}}const d=D[b.t],n=Math.max(ins(b).length,d.outs.length,1),ph=22+10+n*20;return{w:110,ph,h:ph+(d.tm?30:d.cn?18:4),iy:k=>38+k*20,oy:k=>38+k*20}}
+const pin=(b,io,k)=>{const g=geo(b),o=fstyle=='course'?0:12;return io=='o'?[b.x+g.w+o,b.y+g.oy(k)]:[b.x-o,b.y+g.iy(k)]};
+const path=(x1,y1,x2,y2)=>{const dx=Math.max(30,Math.abs(x2-x1)/2);return`M${x1} ${y1}C${x1+dx} ${y1},${x2-dx} ${y2},${x2} ${y2}`};
+function order(){const st=new Map(),res=[];const vis=b=>{if(st.has(b.id))return;st.set(b.id,1);wires.filter(w=>w.tb==b.id).sort((a,c)=>a.tp-c.tp).forEach(w=>{const s=byId(w.fb);if(s)vis(s)});res.push(b)};
+blocks.filter(b=>b.t!='NOTE'&&!wires.some(w=>w.fb==b.id)).sort((a,c)=>a.y-c.y||a.x-c.x).forEach(vis);blocks.filter(b=>b.t!='NOTE').sort((a,c)=>a.x-c.x||a.y-c.y).forEach(vis);return res}
+function scan(dt){for(const b of order()){b.i=ins(b).map((p,k)=>{const w=wires.find(w=>w.tb==b.id&&w.tp==k),s=w&&byId(w.fb);let v=s?s.o[w.fp]:0;v=p.t=='b'?!!v:+v;if(p.t=='b'&&b.neg[k])v=!v;return v});b.o=D[b.t].ev(b,b.i,dt)}cycles++}
+/* rendering */
+const svg=$('#svg'),cv=$('#cv');let pend=0;
+const req=()=>{if(!pend){pend=1;requestAnimationFrame(()=>{pend=0;render()})}};
+function wrapNote(t,w){const m=Math.max(8,Math.floor((w-20)/7.1)),out=[];String(t||'').split('\n').forEach(par=>{let line='';par.split(/\s+/).forEach(wd=>{while(wd.length>m){if(line){out.push(line);line=''}out.push(wd.slice(0,m));wd=wd.slice(m)}if(!line)line=wd;else if((line+' '+wd).length<=m)line+=' '+wd;else{out.push(line);line=wd}});out.push(line)});return out.slice(0,30)}
+const mctx=document.createElement('canvas').getContext('2d');
+function tw(t,sz){mctx.font=`700 ${sz}px "IBM Plex Sans",sans-serif`;return mctx.measureText(t).width}
+const fitCache=new Map();
+function fitName(t,avail,two){t=String(t||'');const key=t+'|'+avail+'|'+two;if(fitCache.has(key))return fitCache.get(key);const max=13;let r;const w=tw(t,max);
+const cut=(x,sz)=>{if(tw(x,sz)<=avail)return x;let n=x.length;while(n>1&&tw(x.slice(0,n)+'…',sz)>avail)n--;return x.slice(0,n)+'…'};
+if(w<=avail)r={l:[t],s:max};else{const s1=Math.floor(max*avail/w*10)/10,seps=[...t.matchAll(/[\s_\-]/g)].map(m=>m.index);
+if(!two||s1>=10.5||(!seps.length&&s1>=8.5))r={l:[cut(t,Math.max(8.5,s1))],s:Math.max(8.5,s1)};
+else{const cands=seps.length?seps.map(i=>t[i]==' '?[t.slice(0,i),t.slice(i+1)]:[t.slice(0,i+1),t.slice(i+1)]):[[t.slice(0,Math.ceil(t.length/2)),t.slice(Math.ceil(t.length/2))]];
+let best=null;for(const [a,b] of cands){if(!a.trim()||!b.trim())continue;const mw=Math.max(tw(a,max),tw(b,max)),sz=Math.min(11.5,Math.floor(max*avail/mw*10)/10);if(!best||sz>best.s)best={l:[a.trim(),b.trim()],s:sz}}
+if(!best||best.s<s1)r={l:[cut(t,Math.max(8.5,s1))],s:Math.max(8.5,s1)};else{if(best.s<8.5){best.s=8.5;best.l=best.l.map(x=>cut(x,8.5))}r=best}}}
+fitCache.set(key,r);return r}
+function nameSvg(b,on,x,yc,avail,two){const F=fitName(b.name||b.t,avail,two),c=`ion${on?' on':''}`;if(F.l.length==1)return`<text class="${c}" x="${x}" y="${yc+F.s*.36}" style="font-size:${F.s}px">${esc(F.l[0])}</text>`;
+return F.l.map((t,i)=>`<text class="${c}" x="${x}" y="${yc+(i?1:-1)*F.s*.58+F.s*.36}" style="font-size:${F.s}px">${esc(t)}</text>`).join('')}
+function pickPin(e){const els=document.elementsFromPoint(e.clientX,e.clientY).filter(x=>x.dataset&&x.dataset.pin);if(!els.length)return null;let best=null,bd=1e9;els.forEach(x=>{const r=x.getBoundingClientRect(),d=Math.hypot(r.x+r.width/2-e.clientX,r.y+r.height/2-e.clientY);if(d<bd){bd=d;best=x}});return best}
+function freeSpot(b){const g=geo(b),cx=b.x,cy=b.y,hit=(x,y)=>blocks.some(o=>{const q=geo(o);return x<o.x+q.w+50&&x+g.w+50>o.x&&y<o.y+q.h+30&&y+g.h+30>o.y});
+if(!hit(cx,cy))return;for(let r=1;r<40;r++)for(let i=-r;i<=r;i++)for(const [dx,dy] of [[i,-r],[i,r],[-r,i],[r,i]]){const x=snap10(cx+dx*40),y=snap10(cy+dy*30);if(x>=20&&y>=20&&!hit(x,y)){b.x=x;b.y=y;return}}}
+function pinLayer(){let h='';blocks.forEach(b=>{if(b.t=='NOTE')return;ins(b).forEach((p,k)=>{const [x,y]=pin(b,'i',k);h+=`<circle class="ph" data-pin="i" data-b="${b.id}" data-k="${k}" cx="${x}" cy="${y}" r="11"/>`});D[b.t].outs.forEach((p,k)=>{const [x,y]=pin(b,'o',k);h+=`<circle class="ph" data-pin="o" data-b="${b.id}" data-k="${k}" cx="${x}" cy="${y}" r="11"/>`})});return`<g class="phl">${h}</g>`}
+function noteSvg(b){const g=geo(b),txt=(b.p.text||'').trim(),L=txt?wrapNote(b.p.text,g.w):['Tom anteckning'];let s=`<g class="blk note${isSel(b)?' sel':''}${act&&act.b===b?' armed':''}" data-b="${b.id}" transform="translate(${b.x},${b.y})"><rect class="bd" width="${g.w}" height="${g.h}" rx="4"/><path class="nf" d="M${g.w-16} ${g.h}l16 -16v16z"/>`;
+L.forEach((t,i)=>s+=`<text class="nt${txt?'':' ph0'}" x="10" y="${21+i*18}">${esc(t)}</text>`);return s+'</g>'}
+function noteLinks(){let h='';blocks.forEach(n=>{if(n.t!='NOTE')return;const g=geo(n),cx=n.x+g.w/2,cy=n.y+g.h/2;(n.p.links||[]).forEach(id=>{const t=byId(id);if(!t)return;const gt=geo(t),tx=t.x+gt.w/2,ty=t.y+gt.h/2,dx=cx-tx,dy=cy-ty,k=Math.min(dx?gt.w/2/Math.abs(dx):1e9,dy?gt.h/2/Math.abs(dy):1e9,1),ex=tx+dx*k,ey=ty+dy*k;h+=`<line class="nl" x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}"/><circle class="nld" cx="${ex}" cy="${ey}" r="4"/>`})});return h}
+function blk(b,n){if(b.t=='NOTE')return noteSvg(b);const d=D[b.t],g=geo(b),I=ins(b),O=d.outs;const gt=GATE.has(b.t),rl=b.t=='IN'||b.t=='AIN'?' sens':b.t=='OUT'?' act':'',ion=b.t=='OUT'?!!b.i[0]:b.t=='IN'?!!b.o[0]:false;let s=`<g class="blk${isSel(b)?' sel':''}${act&&act.b===b?' armed':''}${IO.has(b.t)?' io':''}${gt?' gate':''}${rl}" data-b="${b.id}" transform="translate(${b.x},${b.y})"><rect class="bd" width="${g.w}" height="${g.h}" rx="${gt?3:5}"/>`+(gt?'':`<path class="hd" d="M1 6a5 5 0 0 1 5-5h${g.w-12}a5 5 0 0 1 5 5v16h-${g.w-2}z"/>${rl?`${nameSvg(b,ion,8,12,g.w-44,false)}<text class="iot" x="${g.w-8}" y="16" text-anchor="end">${b.t}</text>`:`<text class="ty" x="8" y="16">${b.t}</text>`}`);
+if(b.name&&!gt&&!rl)s+=`<text class="nm" x="${g.w-8}" y="16" text-anchor="end">${esc(b.name.length>11?b.name.slice(0,10)+'…':b.name)}</text>`;
+s+=`<text class="ord" x="2" y="-6">#${n}</text>`;
+if(gt)s+=`<text class="gsym" x="${g.w/2}" y="${g.h/2+11}" text-anchor="middle">${d.sym}</text>`;else if(d.sym)s+=`<text class="sym" x="${g.w/2}" y="${(22+g.ph)/2+8}" text-anchor="middle">${d.sym}</text>`;
+I.forEach((p,k)=>{const y=g.iy(k),v=b.i[k],c=p.t=='n'?'num':v?'on':'off';s+=`<line class="st ${c}" x1="-12" x2="0" y1="${y}" y2="${y}"/>`;if(b.neg[k])s+=`<circle class="neg" cx="-4" cy="${y}" r="4"/>`;s+=`<circle class="pin" cx="-12" cy="${y}" r="5"/><circle class="ph" data-pin="i" data-b="${b.id}" data-k="${k}" cx="-12" cy="${y}" r="11"/>`;if(!IO.has(b.t)&&!gt)s+=`<text class="pl" x="7" y="${y+4}">${p.n}</text>`});
+O.forEach((p,k)=>{const y=g.oy(k),v=b.o[k],c=p.t=='n'?'num':v?'on':'off';s+=`<line class="st ${c}" x1="${g.w}" x2="${g.w+12}" y1="${y}" y2="${y}"/><circle class="pin" cx="${g.w+12}" cy="${y}" r="5"/><circle class="ph" data-pin="o" data-b="${b.id}" data-k="${k}" cx="${g.w+12}" cy="${y}" r="11"/><text class="val ${c}" x="${g.w+20}" y="${y-7}">${fmt(v)}</text>`;if(!IO.has(b.t)&&!gt)s+=`<text class="pl" x="${g.w-7}" y="${y+4}" text-anchor="end">${p.n}</text>`});
+s+=inner(b,g,d);
+return s+'</g>'}
+function inner(b,g,d){let s='';
+if(b.t=='IN'){const on=!!b.p.v;s+=b.p.mode=='push'||b.p.mode=='nc'?`<g class="sw${on?' on':''}" data-act="1" data-b="${b.id}"><circle class="pb" cx="34" cy="44" r="14"/><text x="56" y="48">${b.p.mode=='nc'?'tryck, NC':'tryck'}</text></g>`:`<g class="sw${on?' on':''}" data-act="1" data-b="${b.id}"><rect x="12" y="32" width="48" height="24" rx="12"/><circle class="k" cx="${on?48:24}" cy="44" r="9"/><text x="68" y="48">${on?'till':'från'}</text></g>`}
+if(b.t=='OUT')s+=`<circle class="lamp${b.i[0]?' on':''}" cx="${g.w-36}" cy="44" r="13"/>`;
+if(b.t=='AIN'||b.t=='CONST')s+=`<text class="big" x="12" y="52">${fmt(+b.p.v)}</text>`;
+if(b.t=='DISP')s+=`<text class="big" x="12" y="52">${fmt(b.i[0]??0)}</text>`;
+if(d.tm){const pt=+b.p.pt||1,et=b.st.et||0;s+=`<text class="pl" x="8" y="${g.ph+8}">PT ${fmtT(pt)}</text><rect class="bar" x="8" y="${g.ph+15}" width="${g.w-16}" height="6" rx="3"/><rect class="fill" x="8" y="${g.ph+15}" width="${(g.w-16)*Math.min(1,et/pt)}" height="6" rx="3"/>`}
+if(d.cn)s+=`<text class="pl" x="8" y="${g.ph+8}">PV ${+b.p.pv}</text>`;
+return s}
+
+const LBLC={RS:{S:'SET',R1:'RESET1',Q1:'OUT'},SR:{S1:'SET1',R:'RESET',Q1:'OUT'}};
+const DN=b=>fstyle!='course'?b.t:D[b.t].ins=='n'?b.t+b.p.n:({R_TRIG:'RTRIG',F_TRIG:'FTRIG'}[b.t]||b.t);
+const PLB=(b,p)=>fstyle=='course'&&LBLC[b.t]&&LBLC[b.t][p.n]||p.n;
+function blkC(b,n){if(b.t=='NOTE')return noteSvg(b);const d=D[b.t],g=geo(b),I=ins(b),O=d.outs,io=IO.has(b.t),rl=b.t=='IN'||b.t=='AIN'?' sens':b.t=='OUT'?' act':'',ion=b.t=='OUT'?!!b.i[0]:b.t=='IN'?!!b.o[0]:false;
+let s=`<g class="blk c${isSel(b)?' sel':''}${act&&act.b===b?' armed':''}${io?' io':''}${rl}" data-b="${b.id}" transform="translate(${b.x},${b.y})"><rect class="bd" width="${g.w}" height="${g.h}" rx="3"/><text class="ord" x="2" y="-6">#${n}</text>`;
+if(rl){const F=fitName(b.name||b.t,g.w-64,true),two=F.l.length>1;s+=`<rect class="nmb" x="7" y="${two?3:5}" width="${g.w-52}" height="${two?27:19}" rx="2"/>${nameSvg(b,ion,13,two?16.5:14.5,g.w-64,true)}<text class="iot" x="${g.w-8}" y="18" text-anchor="end">${b.t=='AIN'?'REAL':'BOOL'}</text>`;}
+else{s+=`<text class="ctt" x="${g.w/2}" y="17" text-anchor="middle">${DN(b)}</text>`;if(b.name)s+=`<text class="ord" x="${g.w}" y="-6" text-anchor="end">${esc(short(b.name,14))}</text>`}
+I.forEach((p,k)=>{const y=g.iy(k),v=b.i[k],c=p.t=='n'?'num':v?'on':'off';s+=`<path class="tab ${c}" d="M0 ${y-6}a6 6 0 0 1 0 12z"/>`;if(b.neg[k])s+=`<circle class="neg" cx="-6" cy="${y}" r="5"/>`;s+=`<circle class="ph" data-pin="i" data-b="${b.id}" data-k="${k}" cx="0" cy="${y}" r="11"/>`;if(!io)s+=`<text class="pl" x="10" y="${y+4}">${PLB(b,p)}</text>`});
+O.forEach((p,k)=>{const y=g.oy(k),v=b.o[k],c=p.t=='n'?'num':v?'on':'off';s+=`<path class="tab ${c}" d="M${g.w} ${y-6}a6 6 0 0 0 0 12z"/><circle class="ph" data-pin="o" data-b="${b.id}" data-k="${k}" cx="${g.w}" cy="${y}" r="11"/><text class="val ${c}" x="${g.w+8}" y="${y-8}">${fmt(v)}</text>`;if(!io)s+=`<text class="pl" x="${g.w-10}" y="${y+4}" text-anchor="end">${PLB(b,p)}</text>`});
+return s+inner(b,g,d)+'</g>'}
+function render(){const LWs=fio&&view=='fbd'?loopWires():null;$('#fiow').textContent=LWs&&LWs.size?(LWs.size==1?'1 ledning går bakåt':LWs.size+' ledningar går bakåt')+' (går inte i Control I/O)':'';if(view=='d3'){live3();$('#cn').textContent=cycles+' varv';return}if(view=='ld'){renderLd();$('#cn').textContent=cycles+' varv';return}const on=new Map(order().map((b,i)=>[b.id,i+1]));let h='';
+let wo='';wires.forEach((w,i)=>{const s=byId(w.fb),t=byId(w.tb);if(!s||!t)return;const [x1,y1]=pin(s,'o',w.fp),[x2,y2]=pin(t,'i',w.tp),ty=D[s.t].outs[w.fp].t,c=(ty=='n'?'num':s.o[w.fp]?'on':'off')+(LWs&&LWs.has(w)?' loop':''),p=s===t?`M${x1} ${y1}H${x1+14}V${s.y-18}H${x2-14}V${y2}H${x2}`:path(x1,y1,x2,y2);h+=`<g class="wire ${c}${sel&&sel.w===w?' sel':''}" data-w="${i}"><path class="hit" d="${p}"/><path class="ln" d="${p}"/></g>`;wo+=`<path class="wo1" d="${p}"/><path class="wo2 ${c}" d="${p}"/>`});
+h+=noteLinks();blocks.forEach(b=>h+=(fstyle=='course'?blkC:blk)(b,on.get(b.id)));if(wo)h+=`<defs><clipPath id="bclip">${blocks.map(b=>{const g=geo(b);return`<rect x="${b.x+1}" y="${b.y+1}" width="${g.w-2}" height="${g.h-2}"/>`}).join('')}</clipPath></defs><g class="wover" clip-path="url(#bclip)">${wo}</g>`;h+=pinLayer();
+if(act&&!blocks.includes(act.b))act=null;if(act&&!drag&&actM){const ga=geo(act.b),[ax,ay]=act.b.t=='NOTE'?[act.b.x+ga.w/2,act.b.y+ga.h/2]:pin(act.b,'o',act.k);h+=`<path class="tmp" d="${path(ax,ay,actM.x,actM.y)}"/>`}
+if(drag&&drag.kind=='box'&&drag.moved)h+=`<rect class="mq" x="${Math.min(drag.x0,drag.x1)}" y="${Math.min(drag.y0,drag.y1)}" width="${Math.abs(drag.x1-drag.x0)}" height="${Math.abs(drag.y1-drag.y0)}"/>`;
+if(drag&&drag.kind=='wire'&&drag.moved){const [x,y]=pin(drag.b,drag.io,drag.k);h+=`<path class="tmp" d="${drag.io=='o'?path(x,y,drag.x,drag.y):path(drag.x,drag.y,x,y)}"/>`}
+svg.innerHTML=h;$('#cn').textContent=cycles+' varv';live()}
+/* inspector */
+const insp=$('#insp');
+function live(){const el=$('#live');if(!el)return;let rows='';const row=(n,v,t)=>{const c=t=='n'?'num':v?'on':'off';return`<tr><td>${esc(n)}</td><td class="v ${c}">${fmt(v)}</td></tr>`};
+if(sel&&sel.b){const b=sel.b;ins(b).forEach((p,k)=>rows+=row((b.neg[k]?'NOT ':'')+p.n,b.i[k],p.t));D[b.t].outs.forEach((p,k)=>rows+=row(p.n,b.o[k],p.t));el.innerHTML=rows?`<table><tr><th>Signal</th><th style="text-align:right">Värde</th></tr>${rows}</table>`:''}
+else{blocks.filter(b=>IO.has(b.t)&&b.t!='CONST').sort((a,c)=>a.y-c.y).forEach(b=>{const isIn=b.t=='IN'||b.t=='AIN';rows+=row(b.name||b.t,isIn?b.o[0]:b.i[0],b.t=='IN'||b.t=='OUT'?'b':'n')});el.innerHTML=rows?`<table><tr><th>I/O-översikt</th><th style="text-align:right">Värde</th></tr>${rows}</table>`:''}}
+function panel(){if(view=='d3')return panel3();if(view=='ld')return panelLd();let h='';if(msel.size>1){insp.innerHTML=`<h2>${msel.size} block markerade</h2><p>Dra i något av dem för att flytta alla på en gång. Shift-klicka på ett block för att lägga till eller ta bort det. Klicka på en tom yta för att avmarkera.</p><button class="danger" id="f-delm">Ta bort markerade <kbd>Delete</kbd></button>`;return}
+if(sel&&sel.b&&sel.b.t=='NOTE'){const b=sel.b;h=`<h2>Anteckning</h2><p>Påverkar inte programmet. Håll Ctrl och klicka på anteckningen, och klicka sedan på ett block för att koppla ihop dem. Gör samma sak igen för att ta bort kopplingen.</p><label>Text<textarea id="f-text" rows="5" class="nta">${esc(b.p.text||'')}</textarea></label><label>Bredd<select id="f-w">${[[150,'Smal'],[200,'Mellan'],[280,'Bred'],[380,'Extra bred']].map(([v,t])=>`<option value="${v}"${+b.p.w==v?' selected':''}>${t}</option>`).join('')}</select></label>`+(b.p.links.length?`<h3>Kopplad till</h3>`+b.p.links.map(id=>byId(id)).filter(Boolean).map(x=>`<div class="row2" style="align-items:center"><span style="flex:1">${esc(nmB(x))}</span><button data-unlink="${x.id}">Ta bort koppling</button></div>`).join(''):'')+`<button class="danger" id="f-del">Ta bort anteckning <kbd>Delete</kbd></button>`}
+else if(sel&&sel.b){const b=sel.b,d=D[b.t];h=`<h2>${d.l}<small>${b.t}</small></h2><p>${d.d}</p>`;
+if(PF[b.t])h+=`<label>Namn<input type="text" id="f-name" value="${esc(b.name)}" maxlength="24"></label>`;
+if(b.t=='IN')h+=`<label>Typ<select id="f-mode"><option value="toggle"${b.p.mode=='toggle'?' selected':''}>Brytare</option><option value="push"${b.p.mode=='push'?' selected':''}>Tryckknapp, slutande</option><option value="nc"${b.p.mode=='nc'?' selected':''}>Tryckknapp, brytande (NC)</option></select></label>`;
+if(b.t=='AIN')h+=`<label>Värde<input type="number" id="f-v" value="${+b.p.v}" step="1"><input type="range" id="f-r" min="0" max="100" step="1" value="${+b.p.v}" aria-label="Värde"></label>`;
+if(b.t=='CONST')h+=`<label>Värde<input type="number" id="f-v" value="${+b.p.v}" step="any"></label>`;
+if(D[b.t].tm)h+=`<label>PT, tid i millisekunder<input type="number" id="f-pt" value="${+b.p.pt}" min="0" step="100"></label>`;
+if(D[b.t].cn)h+=`<label>PV, förinställt värde<input type="number" id="f-pv" value="${+b.p.pv}" step="1"></label>`;
+if(D[b.t].ins=='n')h+=`<label>Antal ingångar<select id="f-n">${[2,3,4].map(n=>`<option${+b.p.n==n?' selected':''}>${n}</option>`).join('')}</select></label>`;
+ins(b).forEach((p,k)=>{if(p.t=='b'&&b.t!='OUT')h+=`<label class="ck"><input type="checkbox" data-neg="${k}"${b.neg[k]?' checked':''}>Negera ingång ${p.n}</label>`});
+h+=`<div id="live"></div><button class="danger" id="f-del">Ta bort block <kbd>Delete</kbd></button>`}
+else if(sel&&sel.w){const w=sel.w,s=byId(w.fb),t=byId(w.tb);h=`<h2>Ledning</h2><p>Från ${esc(s.name||s.t)}.${D[s.t].outs[w.fp].n} till ${esc(t.name||t.t)}.${ins(t)[w.tp].n}.</p><button class="danger" id="f-del">Ta bort ledning <kbd>Delete</kbd></button>`}
+else h=`<h2>Så här gör du</h2><ol><li>Klicka på ett block i listan till vänster för att lägga till det.</li><li>Dra i blocket för att flytta det.</li><li>Dra från en utgång (höger kant) till en ingång (vänster kant) för att koppla. Eller håll Ctrl och klicka på ett block, och klicka sedan på det block du vill koppla till. Klicka på en tom yta för att avbryta.</li><li>Dubbelklicka på en ingång för att negera den.</li><li>Dra en ruta på en tom yta för att markera flera block, och dra sedan i ett av dem för att flytta alla. Shift-klick lägger till eller tar bort block, Ctrl+A markerar allt. Högerklicka och dra för att flytta vyn.</li><li>Klicka på ingångarnas reglage medan programmet kör.</li></ol><p>Grön ledning är 1, grå är 0 och lila streckad bär ett tal. Siffran <b>#</b> över varje block visar i vilken ordning PLC:n beräknar dem varje varv.</p><p><kbd>Delete</kbd> tar bort markerat, <kbd>Ctrl</kbd>+<kbd>Z</kbd> ångrar, <kbd>Mellanslag</kbd> startar och stoppar.</p><div id="live"></div>`;
+insp.innerHTML=h;live()}
+insp.addEventListener('input',e=>{if(view=='d3')return;if(view=='ld')return ldInput(e);const b=sel&&sel.b;if(!b)return;const t=e.target;
+if(t.id=='f-name')b.name=t.value;if(t.id=='f-text'){b.p.text=t.value;req()}if(t.id=='f-v'||t.id=='f-r'){b.p.v=+t.value||0;const o=$(t.id=='f-v'?'#f-r':'#f-v');if(o)o.value=b.p.v}
+if(t.id=='f-pt')b.p.pt=Math.max(0,+t.value||0);if(t.id=='f-pv')b.p.pv=Math.round(+t.value||0);req()});
+insp.addEventListener('change',e=>{if(view=='d3'){if(e.target.dataset.s3on){S3.on=e.target.checked;try{localStorage.setItem(K+'-s3on',S3.on?'1':'0')}catch(err){}upd3();req();msg(S3.on?'Scenens knappar och sensorer styr nu programmets ingångar med samma namn.':'Scenen styr inte längre programmets ingångar. Knapparna i Ladder och FBD fungerar på egen hand.');return}if(e.target.dataset.ctrl){S3.ctrl=e.target.value;try{localStorage.setItem(K+'-ctrl',S3.ctrl)}catch(err){}upd3();panel3()}return}if(view=='ld')return ldChange(e);const b=sel&&sel.b,t=e.target;if(!b)return;
+if(t.id=='f-mode'){b.p.mode=t.value;b.p.v=false}if(t.id=='f-w')b.p.w=+t.value;
+if(t.id=='f-n'){b.p.n=+t.value;wires=wires.filter(w=>!(w.tb==b.id&&w.tp>=b.p.n));panel()}
+if(t.dataset.neg!==undefined)b.neg[+t.dataset.neg]=t.checked;commit();req()});
+insp.addEventListener('click',e=>{if(e.target.closest('#f-delm'))return delMulti();const ul=e.target.closest('[data-unlink]');if(ul&&sel&&sel.b&&sel.b.t=='NOTE'){sel.b.p.links=sel.b.p.links.filter(i=>i!=+ul.dataset.unlink);commit();panel();req();return}if(view=='d3'){if(e.target.closest('[data-act3]')){sc.boxes.forEach(rm3);sc.boxes=[];sc.out=sc.pushed=0;req()}return}if(view=='ld')return ldClick(e);if(e.target.closest('#f-del'))delSel()});
+/* history and storage */
+const K='plcsim-fbd-v1';
+const snap=()=>JSON.stringify({blocks:blocks.map(({id,t,x,y,p,name,neg})=>({id,t,x,y,p,name,neg})),wires,ld:{rungs:ld.rungs,io:ld.io}});
+function load(s){const o=typeof s=='string'?JSON.parse(s):s;const hasL=o&&o.ld&&Array.isArray(o.ld.rungs);if(!o||(!Array.isArray(o.blocks)&&!hasL))throw new Error('Inget program');
+if(hasL){ld={rungs:o.ld.rungs.map(cleanRung),io:JSON.parse(JSON.stringify(o.ld.io||{}))};lsel=null;ldReset()}
+if(Array.isArray(o.blocks)){blocks=o.blocks.filter(b=>b&&D[b.t]).map(b=>init({...b}));wires=(o.wires||[]).filter(w=>{const s=byId(w.fb),t=byId(w.tb);return s&&t&&w.fp<D[s.t].outs.length&&w.tp<ins(t).length}).map(({fb,fp,tb,tp})=>({fb,fp,tb,tp}));
+nid=Math.max(0,...blocks.map(b=>+b.id||0))+1;sel=null;msel.clear();if(typeof WW!='undefined'){WW=2400;WH=1600;applyZf();growWorld()}}cycles=0}
+function commit(){hist.push(lastSnap);if(hist.length>100)hist.shift();lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(e){}}
+function undo(){if(!hist.length){msg('Det finns inget mer att ångra.');return}const s=hist.pop();load(s);lastSnap=s;try{localStorage.setItem(K,s)}catch(e){}panel();req()}
+function isSel(b){return(sel&&sel.b===b)||msel.has(b)}
+function delMulti(){const ids=new Set([...msel].map(b=>b.id));blocks=blocks.filter(b=>!ids.has(b.id));wires=wires.filter(w=>!ids.has(w.fb)&&!ids.has(w.tb));blocks.forEach(x=>{if(x.t=='NOTE')x.p.links=x.p.links.filter(i=>!ids.has(i))});msg(`${ids.size} block borttagna. Ångra med Ctrl+Z.`);msel.clear();sel=null;commit();panel();req()}
+function delSel(){if(!sel)return;if(sel.b){const id=sel.b.id;blocks.forEach(x=>{if(x.t=='NOTE')x.p.links=x.p.links.filter(i=>i!=id)});blocks=blocks.filter(b=>b!==sel.b);wires=wires.filter(w=>w.fb!=id&&w.tb!=id)}else wires=wires.filter(w=>w!==sel.w);sel=null;commit();panel();req()}
+const msg=t=>$('#msg').textContent=t;
+/* palette */
+const groups={};Object.entries(D).forEach(([t,d])=>(groups[d.g]=groups[d.g]||[]).push([t,d]));
+const buildPal=()=>$('#pal').innerHTML=Object.entries(groups).map(([g,a])=>`<div><h3>${g}</h3>${a.map(([t,d])=>`<button data-add="${t}" title="${esc(d.d)}"><b>${fstyle=='course'?(d.ins=='n'?t+'2':t.replace('_','')):t}</b><span>${d.l}</span></button>`).join('')}</div>`).join('');buildPal();
+$('#pal').addEventListener('click',e=>{const t=e.target.closest('[data-add]')?.dataset.add;if(!t)return;const k=blocks.length%5;
+const b=init({id:nid++,t,x:snap10((cv.scrollLeft+cv.clientWidth/2)/Zf-70),y:snap10((cv.scrollTop+cv.clientHeight/2)/Zf-50)});freeSpot(b);
+if(PF[t]){let n=t=='IN'||t=='OUT'?0:1;while(blocks.some(x=>x.name==PF[t]+n))n++;b.name=PF[t]+n}blocks.push(b);sel={b};commit();panel();req();if(t=='NOTE'){const f=$('#f-text');if(f)f.focus()}});
+/* canvas pointer handling */
+const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('pointerdown',e=>{const t=e.target,p=pt(e);if(spaceDown){spaceUsed=true;drag={kind:'pan',cx:e.clientX,cy:e.clientY,sl:cv.scrollLeft,st:cv.scrollTop,moved:true};svg.setPointerCapture(e.pointerId);return}if(e.button>0){drag={kind:'pan',cx:e.clientX,cy:e.clientY,sl:cv.scrollLeft,st:cv.scrollTop,moved:true};svg.setPointerCapture(e.pointerId);return}
+const sw=t.closest('[data-act]');if(sw){const b=byId(sw.dataset.b);pressC=cycles;const sb=S3.on&&S3.ctrl=='fbd'&&sc.buttons.find(x=>x.name==b.name);if(sb){press3(sb,true);if(sb.kind=='push'||sb.kind=='nc'){const u=()=>{removeEventListener('pointerup',u);relLater(()=>press3(sb,false))};addEventListener('pointerup',u)}e.preventDefault();req();return}if(b.p.mode=='push'||b.p.mode=='nc'){b.p.v=true;pressed=b}else b.p.v=!b.p.v;if(!run)msg('Programmet är stoppat. Tryck Kör för att se vad som händer.');e.preventDefault();req();return}
+const pn=t.closest('[data-pin]')?pickPin(e):null;if(pn){drag={ctrl:e.ctrlKey||e.metaKey,kind:'wire',b:byId(pn.dataset.b),k:+pn.dataset.k,io:pn.dataset.pin,sx:p.x,sy:p.y,x:p.x,y:p.y,moved:false};svg.setPointerCapture(e.pointerId);return}
+const wi=t.closest('[data-w]');if(wi){sel={w:wires[+wi.dataset.w]};panel();req();return}
+const bk=t.closest('[data-b]');if(bk){const b=byId(bk.dataset.b);
+if(e.shiftKey){if(sel&&sel.b)msel.add(sel.b);if(msel.has(b))msel.delete(b);else msel.add(b);sel=msel.size==1?{b:[...msel][0]}:null;if(msel.size<2&&sel)msel.clear();act=null;panel();req();return}
+if(msel.size>1&&msel.has(b)){drag={kind:'move',b,dx:p.x-b.x,dy:p.y-b.y,moved:false,group:[...msel].map(x=>({x,ox:x.x,oy:x.y})),ox:b.x,oy:b.y};svg.setPointerCapture(e.pointerId);return}
+if(msel.size){msel.clear()}if(!(sel&&sel.b===b)){sel={b};panel()}drag={kind:'move',b,dx:p.x-b.x,dy:p.y-b.y,moved:false,ctrl:e.ctrlKey||e.metaKey};svg.setPointerCapture(e.pointerId);req();return}
+if(e.pointerType=='touch'){drag={kind:'pan',cx:e.clientX,cy:e.clientY,sl:cv.scrollLeft,st:cv.scrollTop};svg.setPointerCapture(e.pointerId);req();return}
+drag={kind:'box',x0:p.x,y0:p.y,x1:p.x,y1:p.y,moved:false,add:e.shiftKey};svg.setPointerCapture(e.pointerId)});
+addEventListener('pointermove',e=>{if(!drag){if(act&&view=='fbd'&&e.target.closest&&e.target.closest('#svg')){actM=pt(e);req()}return}const p=pt(e);
+if(drag.kind=='move'&&drag.group){const b=drag.b,nx=snap10(p.x-drag.dx),ny=snap10(p.y-drag.dy),dx=nx-drag.ox,dy=ny-drag.oy;if(nx!=b.x||ny!=b.y){const mx=Math.min(...drag.group.map(g=>g.ox)),my=Math.min(...drag.group.map(g=>g.oy)),ddx=Math.max(dx,20-mx),ddy=Math.max(dy,20-my);drag.group.forEach(g=>{g.x.x=g.ox+ddx;g.x.y=g.oy+ddy});drag.moved=true;req()}}
+else if(drag.kind=='box'){drag.x1=p.x;drag.y1=p.y;if(Math.abs(p.x-drag.x0)+Math.abs(p.y-drag.y0)>6)drag.moved=true;req()}
+else if(drag.kind=='move'){const b=drag.b,nx=snap10(p.x-drag.dx),ny=snap10(p.y-drag.dy);if(nx!=b.x||ny!=b.y){b.x=nx;b.y=ny;drag.moved=true;req()}}
+else if(drag.kind=='wire'){drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>5)drag.moved=true;req()}
+else{let L=drag.sl-(e.clientX-drag.cx),T=drag.st-(e.clientY-drag.cy);if(L<0){const S=Math.ceil(-L/Zf/400)*400;shiftWorld(S,0);drag.sl+=S*Zf;L+=S*Zf;drag.shifted=true}if(T<0){const S=Math.ceil(-T/Zf/400)*400;shiftWorld(0,S);drag.st+=S*Zf;T+=S*Zf;drag.shifted=true}cv.scrollLeft=L;cv.scrollTop=T;growWorld();if(Math.abs(e.clientX-drag.cx)+Math.abs(e.clientY-drag.cy)>4)drag.moved=true}});
+function link(s,sp,t,tp){wires=wires.filter(w=>!(w.tb==t.id&&w.tp==tp));wires.push({fb:s.id,fp:sp,tb:t.id,tp});commit();msg(fio&&[...loopWires()].some(w=>w.tb==t.id&&w.tp==tp)?'Den här ledningen går bakåt och skapar en återkoppling. Det går inte i Control I/O. Använd ett RS-block som minne i stället.':`Kopplat ${s.name||s.t}.${D[s.t].outs[sp].n} → ${t.name||t.t}.${ins(t)[tp].n}`)}
+const nmB=b=>b.name||DN(b);
+function tapBlock(b){if(act&&act.b===b){act=null;msg('Kopplingen avbröts.');return}
+if(act&&(act.b.t=='NOTE'||b.t=='NOTE')){const nt=act.b.t=='NOTE'?act.b:b,tg=nt===act.b?b:act.b;act=null;if(tg.t=='NOTE'){msg('En anteckning kopplas till ett block, inte till en annan anteckning.');return}const L=nt.p.links,i=L.indexOf(tg.id);if(i>=0){L.splice(i,1);msg(`Kopplingen mellan anteckningen och ${nmB(tg)} är borttagen.`)}else{L.push(tg.id);msg(`Anteckningen är kopplad till ${nmB(tg)}.`)}commit();panel();return}
+if(b.t=='NOTE'){act={b,k:-1};msg('Anteckningen är vald. Klicka på blocket den ska kopplas till. Klicka på ett block som redan är kopplat för att ta bort kopplingen.');return}
+if(act){const s=act.b,sp=act.k,ty=D[s.t].outs[sp].t,I=ins(b);if(!I.length){msg(`${nmB(b)} har inga ingångar.`);return}
+const free=i=>!wires.some(w=>w.tb==b.id&&w.tp==i);let k=I.findIndex((p,i)=>free(i)&&p.t==ty);if(k<0)k=I.findIndex((p,i)=>free(i));
+if(k<0){msg(`Alla ingångar på ${nmB(b)} är redan kopplade. Klicka på den ingång du vill byta i stället.`);return}act=null;link(s,sp,b,k);return}
+if(!D[b.t].outs.length){msg(`${nmB(b)} har ingen utgång att koppla från.`);return}
+act={b,k:0};msg(`${nmB(b)} är valt. Klicka på blocket du vill koppla till, eller på en viss ingång. Klicka på ${nmB(b)} igen eller på en tom yta för att avbryta.`)}
+function tapOut(b,k){if(act&&act.b.t=='NOTE')return tapBlock(b);if(act&&act.b===b&&act.k===k){act=null;msg('Kopplingen avbröts.');return}act={b,k};msg(`${nmB(b)}.${D[b.t].outs[k].n} är vald. Klicka på blocket eller ingången du vill koppla till.`)}
+function tapIn(b,k){if(!act)return false;if(act.b.t=='NOTE'){tapBlock(b);return true}if(act.b===b){msg('Välj ett annat block att koppla till.');return true}const s=act.b,sp=act.k;act=null;link(s,sp,b,k);return true}
+function relLater(fn){const c0=pressC,t0=Date.now();const go=()=>{if(!run||cycles>c0+1||Date.now()-t0>1000){fn();req()}else setTimeout(go,10)};go()}
+function up(e){if(pressed){const b=pressed;pressed=null;relLater(()=>b.p.v=false)}if(pressedLd){const n=pressedLd;pressedLd=null;relLater(()=>io(n).v=false)}if(!drag)return;const d=drag;drag=null;
+if(d.kind=='move'){if(d.moved){commit();growWorld()}else{if(d.group){msel.clear();sel={b:d.b};panel()}if(act||d.ctrl)tapBlock(d.b)}}
+if(d.kind=='box'){if(d.moved){const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);if(!d.add)msel.clear();else if(sel&&sel.b)msel.add(sel.b);blocks.forEach(b=>{const g=geo(b);if(b.x<x1&&b.x+g.w>x0&&b.y<y1&&b.y+g.h>y0)msel.add(b)});act=null;sel=msel.size==1?{b:[...msel][0]}:null;if(msel.size==1)msel.clear();panel();msg(msel.size>1?`${msel.size} block markerade. Dra i något av dem för att flytta alla.`:sel?'Ett block markerat.':'Inga block inom rutan.')}else{if(msel.size||sel){msel.clear();sel=null;panel()}if(act){act=null;msg('Kopplingen avbröts.')}}}
+if(d.kind=='pan'&&d.shifted)commit();
+if(d.kind=='pan'&&!d.moved&&act){act=null;msg('Kopplingen avbröts.')}
+req();
+if(d.kind=='wire'){if(!d.moved){if(d.io=='o'){if(act||d.ctrl)tapOut(d.b,d.k)}else if(!tapIn(d.b,d.k)){const now=Date.now();if(lastTap.b===d.b&&lastTap.k===d.k&&now-lastTap.t<450){toggleNeg(d.b,d.k);lastTap={t:0}}else lastTap={b:d.b,k:d.k,t:now}}}
+else{const el=pickPin(e);
+if(el){const b2=byId(el.dataset.b),k2=+el.dataset.k,io2=el.dataset.pin;
+if(io2!=d.io){const [s,sp,t,tp]=d.io=='o'?[d.b,d.k,b2,k2]:[b2,k2,d.b,d.k];act=null;link(s,sp,t,tp)}
+else if(io2==d.io)msg('Koppla alltid från en utgång (höger) till en ingång (vänster).')}}
+req()}}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+function toggleNeg(b,k){if(ins(b)[k].t!='b'||b.t=='OUT'){msg('Bara digitala ingångar på funktionsblock kan negeras.');return}b.neg[k]=!b.neg[k];commit();if(sel&&sel.b===b)panel();msg(`Ingång ${ins(b)[k].n} på ${b.name||b.t} är ${b.neg[k]?'negerad':'inte längre negerad'}.`);req()}
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#ovl').classList.contains('open')||$('#ovl2').classList.contains('open'))return;
+if((e.key=='Delete'||e.key=='Backspace')&&view=='ld'&&lsel&&(lsel.el||lsel.rung)){e.preventDefault();ldDel()}
+else if((e.key=='Delete'||e.key=='Backspace')&&view=='fbd'&&msel.size>1){e.preventDefault();delMulti()}
+else if((e.key=='Delete'||e.key=='Backspace')&&view=='fbd'&&sel){e.preventDefault();delSel()}
+else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='a'&&view=='fbd'){e.preventDefault();blocks.forEach(b=>msel.add(b));sel=null;if(msel.size<2){sel=msel.size?{b:[...msel][0]}:null;msel.clear()}panel();req()}
+else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();undo()}
+else if(e.key==' '){e.preventDefault();if(!e.repeat&&!spaceDown){spaceDown=true;spaceUsed=false;document.body.classList.add('spc')}}});
+/* run control */
+function tick(){const now=performance.now(),dt=Math.min(now-last,500);last=now;upd3();scan(dt);scanLd(dt);req()}
+function setRun(r){run=r;clearInterval(timer);if(r){last=performance.now();timer=setInterval(tick,+$('#cyc').value)}document.body.dataset.run=r?'1':'0';$('#run').textContent=r?'Stoppa':'Kör';$('#mode').textContent=r?'RUN':'STOP'}
+$('#run').onclick=()=>setRun(!run);$('#cyc').onchange=()=>setRun(run);
+$('#step').onclick=()=>{if(run)setRun(false);upd3();scan(+$('#cyc').value);scanLd(+$('#cyc').value);req();msg(`Ett programvarv kört (${$('#cyc').value} ms).`)};
+$('#rst').onclick=()=>{blocks.forEach(b=>{b.st={};b.i=[];b.o=D[b.t].outs.map(o=>o.t=='b'?false:0);if(b.t=='IN')b.p.v=false});ldReset();Object.values(ld.io).forEach(o=>{if(o.mode)o.v=false});cycles=0;sc.boxes.forEach(rm3);sc.boxes=[];sc.out=sc.pushed=0;sc.buttons.forEach(b=>b.p=false);sc.feeders.forEach(f=>{f.t=99;f.m=false});msg('Timers, räknare, minnen, ingångar och lådor är nollställda.');req()};
+$('#undo').onclick=undo;
+$('#clr').onclick=()=>{if(view=='d3'){scText='';$('#s3txt').value='';buildScene();panel3();msg('Scenen är tom. Skriv en ny eller välj ett exempel.');return}if(view=='ld'){ld.rungs=[{c:'',s:[],o:[]}];lsel=null}else{blocks=[];wires=[];sel=null}commit();panel();req();msg('Ritytan är tom. Ångra med Ctrl+Z om det var fel.')};
+/* examples */
+const ex=(name,info,bl,wl)=>({name,info,d:{blocks:bl.map(([id,t,x,y,p,name,neg])=>({id,t,x,y,p,name,neg})),wires:wl.map(([fb,fp,tb,tp])=>({fb,fp,tb,tp}))}});
+const EX=[
+ex('Logiska grindar','Två grindar som i läroboken. Y0 = X0 OCH X1 OCH X2. Y1 = X0 ELLER ICKE X1, där ringen på ingången är en negation. Slå på ingångarna och se när utgångarna tänds.',
+[[1,'IN',40,40,{},'X0'],[2,'IN',40,150,{},'X1'],[3,'IN',40,260,{},'X2'],[4,'AND',290,96,{n:3}],[5,'OUT',450,104,{},'Y0'],[6,'OR',290,330,{n:2},'',{1:true}],[7,'OUT',450,334,{},'Y1']],
+[[1,0,4,0],[2,0,4,1],[3,0,4,2],[4,0,5,0],[1,0,6,0],[2,0,6,1],[6,0,7,0]]),
+ex('Varningslampa med NAND','Två skyddsluckor, 1 = stängd. AND2 följt av NOT blir NAND: Varning lyser om inte båda luckorna är stängda. Stäng båda så släcks lampan.',
+[[1,'IN',40,60,{},'Lucka1'],[2,'IN',40,200,{},'Lucka2'],[3,'AND',260,110,{n:2}],[4,'NOT',430,120],[5,'OUT',600,110,{},'Varning']],
+[[1,0,3,0],[2,0,3,1],[3,0,4,0],[4,0,5,0]]),
+ex('Motor med självhållning','Tryck Start: motorn går och håller sig själv via återkopplingen från OCH till ELLER. Tryck Stopp för att bryta. Stopp-ingången är negerad (ringen).',
+[[1,'IN',40,60,{mode:'push'},'Start'],[2,'IN',40,200,{mode:'push'},'Stopp'],[3,'OR',260,60,{n:2}],[4,'AND',440,140,{n:2},'',{1:true}],[5,'OUT',640,120,{},'Motor']],
+[[1,0,3,0],[4,0,3,1],[3,0,4,0],[2,0,4,1],[4,0,5,0]]),
+ex('Motor med nödstopp','Slå på Nödstopp medan motorn går: den stannar direkt. Start fungerar bara när nödstoppet är av, och R_TRIG gör att det krävs ett nytt tryck på Start efter att nödstoppet släppts.',
+[[1,'IN',40,60,{mode:'push'},'Start'],[2,'IN',40,190,{mode:'push'},'Stopp'],[3,'IN',40,320,{},'Nödstopp'],[4,'R_TRIG',240,60,{},'RT1'],[5,'OR',410,60,{n:2}],[6,'AND',580,160,{n:3},'',{1:true,2:true}],[7,'OUT',780,150,{},'Motor'],[8,'OUT',580,330,{},'Nödstopplampa']],
+[[1,0,4,0],[4,0,5,0],[6,0,5,1],[5,0,6,0],[2,0,6,1],[3,0,6,2],[6,0,7,0],[3,0,8,0]]),
+ex('Blinkljus med två timers','Slå på Till. T1 och T2 startar varandra i en slinga så att lampan blinkar en halv sekund i taget. Ändra PT för att ändra takten.',
+[[1,'IN',40,60,{v:true},'Till'],[2,'AND',240,60,{n:2},'',{1:true}],[3,'TON',420,60,{pt:500},'T1'],[4,'TON',240,240,{pt:500},'T2'],[5,'OUT',640,50,{},'Lampa']],
+[[1,0,2,0],[4,0,2,1],[2,0,3,0],[3,0,4,0],[3,0,5,0]]),
+ex('Räknare','Tryck Puls fem gånger så tänds Klar. Jämförelsen tänder en lampa när mer än 2 pulser räknats. Nollställ börjar om.',
+[[1,'IN',40,60,{mode:'push'},'Puls'],[2,'IN',40,200,{mode:'push'},'Nollställ'],[3,'CTU',270,90,{pv:5},'C1'],[4,'OUT',640,40,{},'Klar'],[5,'CONST',270,260,{v:2}],[6,'GT',460,200],[7,'OUT',640,180,{},'Mer än 2'],[8,'DISP',640,320,{},'Antal']],
+[[1,0,3,0],[2,0,3,1],[3,0,4,0],[3,1,6,0],[5,0,6,1],[6,0,7,0],[3,1,8,0]]),
+ex('Fläkt med termostat','Dra temperaturen över 25 i panelen (markera Temperatur). Efter 2 sekunder startar fläkten, så den inte slår av och på vid små svängningar. Manuell kör fläkten direkt.',
+[[1,'AIN',40,60,{v:22},'Temperatur'],[2,'CONST',40,180,{v:25}],[3,'GT',250,90],[4,'TON',420,90,{pt:2000},'T1'],[5,'IN',250,250,{},'Manuell'],[6,'OR',610,120,{n:2}],[7,'OUT',790,110,{},'Fläkt']],
+[[1,0,3,0],[2,0,3,1],[3,0,4,0],[4,0,6,0],[5,0,6,1],[6,0,7,0]]),
+ex('Trappautomat','Tryck på knappen: ljuset tänds direkt och släcks 5 sekunder efter att du släppt. Ett nytt tryck startar om tiden.',
+[[1,'IN',40,80,{mode:'push'},'Knapp'],[2,'TOF',250,80,{pt:5000},'T1'],[3,'OUT',450,70,{},'Trappljus']],
+[[1,0,2,0],[2,0,3,0]]),
+ex('Trappbelysning med XOR','Två vanliga strömbrytare, Nere och Uppe. Ändra vilken som helst så växlar lampan. XOR (=1) är 1 när brytarna står olika.',
+[[1,'IN',40,60,{},'Nere'],[2,'IN',40,200,{},'Uppe'],[3,'XOR',280,120,{n:2}],[4,'OUT',440,124,{},'Lampa']],
+[[1,0,3,0],[2,0,3,1],[3,0,4,0]]),
+ex('Strömstötsrelä med tryckknappar','Tryckknappar på tre våningar. R_TRIG ger en puls när någon knapp trycks, och XOR med sitt eget förra värde (ledningen över blocket) vänder lampan.',
+[[1,'IN',40,40,{mode:'push'},'Plan1'],[2,'IN',40,160,{mode:'push'},'Plan2'],[3,'IN',40,280,{mode:'push'},'Plan3'],[4,'OR',240,130,{n:3}],[5,'R_TRIG',390,150,{},'RT1'],[6,'XOR',570,150,{n:2}],[7,'OUT',740,154,{},'Lampa']],
+[[1,0,4,0],[2,0,4,1],[3,0,4,2],[4,0,5,0],[5,0,6,0],[6,0,6,1],[6,0,7,0]]),
+ex('Lampa med RS och flanker','Start är slutande: en positiv flank (0→1) i R_TRIG sätter RS-vippan. Stopp är brytande (NC): signalen är 1 i vila och blir 0 när du trycker, så F_TRIG reagerar på 1→0 och återställer. Gröna block är sensorer, röda aktuatorer. Gul text är 1, vit är 0.',
+[[1,'IN',40,80,{mode:'push'},'Start'],[2,'IN',40,240,{mode:'nc'},'Stopp'],[3,'R_TRIG',250,90,{},'RT1'],[4,'F_TRIG',250,250,{},'FT1'],[5,'RS',470,160,{},'RS1'],[6,'OUT',680,150,{},'L1']],
+[[1,0,3,0],[2,0,4,0],[3,0,5,0],[4,0,5,1],[5,0,6,0]])];
+const exOpts=()=>$('#ex').innerHTML='<option value="">Exempel…</option>'+(view=='d3'?SEX:view=='ld'?LEX:EX).map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
+const loadEx=i=>{if(view=='d3')return loadEx3(i);const L=view=='ld'?LEX:EX;load(view=='ld'?{ld:L[i].d}:L[i].d);msg(L[i].info);panel();req()};
+$('#ex').onchange=e=>{const i=e.target.value;if(i==='')return;hist.push(lastSnap);loadEx(+i);lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(err){}e.target.value=''};
+/* dialogs: ST code and save/load */
+const ovl=$('#ovl'),dx=$('#dx');
+const open=(t,p,txt,canLoad)=>{$('#dt').textContent=t;$('#dp').textContent=p;dx.value=txt;dx.readOnly=!canLoad;$('#dload').hidden=!canLoad;ovl.classList.add('open');dx.focus()};
+const close=()=>ovl.classList.remove('open');
+$('#dclose').onclick=close;ovl.addEventListener('click',e=>{if(e.target===ovl)close()});addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+$('#dcopy').onclick=async()=>{try{await navigator.clipboard.writeText(dx.value);$('#dcopy').textContent='Kopierat'}catch(err){dx.select();$('#dcopy').textContent='Markerat – tryck Ctrl+C'}setTimeout(()=>$('#dcopy').textContent='Kopiera',1800)};
+$('#dload').onclick=()=>{try{const prev=lastSnap;load(dx.value);hist.push(prev);lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(err){}close();panel();req();msg('Programmet är inläst.')}catch(err){$('#dp').textContent='Kunde inte läsa in: texten är inte ett giltigt sparat program.'}};
+$('#sav').onclick=()=>open('Spara eller ladda program','Kopiera texten och spara den i en fil. Klistra in en sparad text och tryck Läs in för att öppna den igen. Programmet sparas också automatiskt i den här webbläsaren.',JSON.stringify(JSON.parse(snap()),null,1),true);
+function san(n){let s=String(n||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_]+/g,'_').replace(/^_+|_+$/g,'');if(/^\d/.test(s))s='_'+s;return s}
+function stCode(){const nm=b=>san(b.name)||b.t+'_'+b.id;
+const ref=(b,k)=>b.t=='CONST'?String(+b.p.v):FB.has(b.t)?nm(b)+'.'+D[b.t].outs[k].n:nm(b);
+const inp=(b,k)=>{const w=wires.find(w=>w.tb==b.id&&w.tp==k),p=ins(b)[k];if(!w)return p.t=='b'?(b.neg[k]?'TRUE':'FALSE'):'0';const r=ref(byId(w.fb),w.fp);return b.neg[k]&&p.t=='b'?'NOT '+r:r};
+const OP={AND:' AND ',OR:' OR ',XOR:' XOR ',GT:' > ',GE:' >= ',LT:' < ',EQ:' = ',ADD:' + ',SUB:' - ',MUL:' * ',DIV:' / '};
+const v=[],c=[];let ix=0,qx=0,iw=0;
+for(const b of order()){const n=nm(b),a=ins(b).map((_,k)=>inp(b,k));
+if(b.t=='IN')v.push(`${n} AT %IX0.${ix++} : BOOL;`);
+else if(b.t=='AIN')v.push(`${n} AT %IW${2*iw++} : REAL;`);
+else if(b.t=='OUT'){v.push(`${n} AT %QX0.${qx++} : BOOL;`);c.push(`${n} := ${a[0]};`)}
+else if(b.t=='DISP'){v.push(`${n} : REAL;`);c.push(`${n} := ${a[0]};`)}
+else if(b.t=='NOT'){v.push(`${n} : BOOL;`);c.push(`${n} := NOT ${a[0].startsWith('NOT ')?'('+a[0]+')':a[0]};`)}
+else if(b.t=='SEL'){v.push(`${n} : REAL;`);c.push(`${n} := SEL(${a.join(', ')});`)}
+else if(OP[b.t]){v.push(`${n} : ${D[b.t].outs[0].t=='b'?'BOOL':'REAL'};`);c.push(`${n} := ${a.join(OP[b.t])};`)}
+else if(FB.has(b.t)){v.push(`${n} : ${b.t};`);const args=ins(b).map((p,k)=>`${p.n} := ${a[k]}`);if(D[b.t].tm)args.push(`PT := T#${+b.p.pt}MS`);if(D[b.t].cn)args.push(`PV := ${+b.p.pv}`);c.push(`${n}(${args.join(', ')});`)}}
+const nts=blocks.filter(b=>b.t=='NOTE'&&(b.p.text||'').trim()).map(b=>`(* Anteckning${b.p.links.length?' om '+b.p.links.map(id=>byId(id)).filter(Boolean).map(nm).join(', '):''}: ${b.p.text.replace(/\*\)/g,'').replace(/\s+/g,' ').trim()} *)`);if(nts.length)c.unshift(...nts,'');
+return `(* Strukturerad text (IEC 61131-3) genererad från FBD.\n   Satserna står i samma ordning som PLC:n beräknar blocken. *)\nPROGRAM Main\nVAR\n${v.map(x=>'    '+x).join('\n')}\nEND_VAR\n\n${c.join('\n')}\n\nEND_PROGRAM`}
+$('#stc').onclick=()=>open('Programmet som strukturerad text','Samma logik som i '+(view=='ld'?'stegen':'diagrammet')+', skriven som ST-kod. Adresserna %IX, %QX och %IW är exempel och ska anpassas till din PLC.',view=='ld'||(view=='d3'&&S3.ctrl=='ld')?ldST():stCode(),false);
+/* ===== Ladder (LD) ===== */
+let ld={rungs:[],io:{}},vars={},fbs={},RT=new WeakMap(),PW=new WeakMap(),lsel=null,pressedLd=null,E=[],S=[];
+const CH=64,G=26,LW={NO:80,NC:80,P:80,N:80,CMP:118,COIL:84,NCOIL:84,SET:84,RST:84,TON:124,TOF:124,TP:124,CTU:132,CTD:132,MATH:150};
+const LK={
+NO:{g:'Kontakter',s:'-| |-',l:'Slutande kontakt',d:'Släpper igenom ström när variabeln är 1.'},
+NC:{g:'Kontakter',s:'-|/|-',l:'Brytande kontakt',d:'Släpper igenom ström när variabeln är 0. Används ofta för stopp och nödstopp.'},
+P:{g:'Kontakter',s:'-|P|-',l:'Positiv flank',d:'Släpper igenom ström under ett enda programvarv när variabeln går från 0 till 1.'},
+N:{g:'Kontakter',s:'-|N|-',l:'Negativ flank',d:'Släpper igenom ström under ett enda programvarv när variabeln går från 1 till 0.'},
+CMP:{g:'Kontakter',s:'-[>]-',l:'Jämförelse',d:'Släpper igenom ström när jämförelsen stämmer, till exempel Temperatur > 25. Värdena kan vara variabler, tal eller till exempel T1.ET och C1.CV.'},
+BR:{g:'Struktur',s:'-┬-',l:'Parallellgren',d:'Två eller fler vägar bredvid varandra. Strömmen går vidare om minst en väg leder, alltså ELLER. Seriekopplade kontakter är OCH.'},
+RUNG:{g:'Struktur',s:'═',l:'Nytt nätverk',d:''},
+COIL:{g:'Spolar',out:1,s:'-( )-',l:'Spole',d:'Variabeln blir 1 när ström når spolen, annars 0.'},
+NCOIL:{g:'Spolar',out:1,s:'-(/)-',l:'Negerad spole',d:'Variabeln blir 0 när ström når spolen, annars 1.'},
+SET:{g:'Spolar',out:1,s:'-(S)-',l:'Sätt',d:'Sätter variabeln till 1 när ström når spolen. Den ligger kvar som 1 tills en återställ-spole (R) nollar den.'},
+RST:{g:'Spolar',out:1,s:'-(R)-',l:'Återställ',d:'Nollställer variabeln när ström når spolen.'},
+TON:{g:'Boxar',out:1,s:'TON',l:'Tillslagsfördröjning',d:'Strömmen in är timerns IN. Q blir 1 när IN varit 1 under tiden PT. Läs av timern med T1.Q och T1.ET i kontakter och jämförelser.'},
+TOF:{g:'Boxar',out:1,s:'TOF',l:'Frånslagsfördröjning',d:'Strömmen in är timerns IN. Q blir 1 direkt och ligger kvar tiden PT efter att strömmen brutits. Läs av med T1.Q.'},
+TP:{g:'Boxar',out:1,s:'TP',l:'Puls',d:'När strömmen kommer ger Q en puls som är exakt PT lång. Läs av med T1.Q.'},
+CTU:{g:'Boxar',out:1,s:'CTU',l:'Uppräknare',d:'Varje gång strömmen slås till räknas CV upp med 1. Q blir 1 när CV ≥ PV. Läs av med C1.Q och C1.CV.'},
+CTD:{g:'Boxar',out:1,s:'CTD',l:'Nedräknare',d:'Varje gång strömmen slås till räknas CV ner med 1. LD laddar CV med PV. Q blir 1 när CV ≤ 0.'},
+MATH:{g:'Boxar',out:1,s:'ADD',l:'Beräkning',d:'När ström når boxen räknas resultatet ut och sparas i målvariabeln. MOVE kopierar bara ett värde.'}};
+const CMPF={'>':(a,b)=>a>b,'>=':(a,b)=>a>=b,'<':(a,b)=>a<b,'<=':(a,b)=>a<=b,'=':(a,b)=>a==b,'<>':(a,b)=>a!=b};
+const MF={MOVE:a=>a,ADD:(a,b)=>a+b,SUB:(a,b)=>a-b,MUL:(a,b)=>a*b,DIV:(a,b)=>b?a/b:0},MS={MOVE:'',ADD:'+',SUB:'-',MUL:'*',DIV:'/'};
+function ldReset(){vars={};fbs={};RT=new WeakMap();PW=new WeakMap()}
+function cleanS(a){return(Array.isArray(a)?a:[]).filter(e=>e&&LK[e.k]&&!LK[e.k].out&&e.k!='RUNG').map(e=>e.k=='BR'?{k:'BR',paths:(Array.isArray(e.paths)&&e.paths.length?e.paths:[[]]).map(cleanS)}:{...e})}
+function cleanRung(r){return{c:String(r&&r.c||''),s:cleanS(r&&r.s),o:(r&&Array.isArray(r.o)?r.o:[]).filter(e=>e&&LK[e.k]&&LK[e.k].out).map(e=>({...e}))}}
+function walkS(a,f){for(const e of a){f(e);if(e.k=='BR')e.paths.forEach(p=>walkS(p,f))}}
+function walkAll(f){for(const r of ld.rungs){walkS(r.s,f);r.o.forEach(f)}}
+const io=n=>ld.io[n]||(ld.io[n]={mode:'toggle',v:false});
+const isig=n=>{const o=io(n);return o.mode=='nc'?!o.v:!!o.v},lsig=n=>S3.on&&S3.ctrl=='ld'&&S3.m.has(n)?!!S3.m.get(n):isig(n);
+const isVar=n=>!!n&&!/^-?\d/.test(n)&&!n.includes('.')&&!/^(TRUE|FALSE)$/i.test(n);
+function ldClass(){const WB=new Set(),WN=new Set(),RB=new Set(),RN=new Set(),F=new Map();
+walkAll(e=>{switch(e.k){case'NO':case'NC':case'P':case'N':isVar(e.v)&&RB.add(e.v);break;case'CMP':[e.a,e.b].forEach(n=>isVar(n)&&RN.add(n));break;
+case'COIL':case'NCOIL':case'SET':case'RST':e.v&&WB.add(e.v);break;case'CTU':isVar(e.r)&&RB.add(e.r);F.set(e.name,e.k);break;case'CTD':isVar(e.ld)&&RB.add(e.ld);F.set(e.name,e.k);break;
+case'TON':case'TOF':case'TP':F.set(e.name,e.k);break;case'MATH':[e.a,e.b].forEach(n=>isVar(n)&&RN.add(n));if(e.dst)WN.add(e.dst)}});
+const w=n=>WB.has(n)||WN.has(n);return{inB:[...RB].filter(n=>!w(n)),inN:[...RN].filter(n=>!w(n)&&!RB.has(n)),outB:[...WB],outN:[...WN].filter(n=>!WB.has(n)),fb:[...F].filter(([n])=>n)}}
+function val(n){n=String(n??'').trim();if(!n)return false;if(/^-?\d+([.,]\d+)?$/.test(n))return parseFloat(n.replace(',','.'));if(/^TRUE$/i.test(n))return true;if(/^FALSE$/i.test(n))return false;
+if(n.includes('.')){const [b,m]=n.split('.'),f=fbs[b];if(!f)return 0;const i=D[f.t].outs.findIndex(o=>o.n==String(m).toUpperCase());return i<0?0:f.o[i]}return vars[n]??false}
+const num=n=>+val(n)||0;
+const rt=e=>RT.get(e)||(RT.set(e,{}),RT.get(e));
+function fbi(n,t){n=n||'_';let f=fbs[n];if(!f||f.t!=t)f=fbs[n]={t,st:{},o:D[t].outs.map(o=>o.t=='b'?false:0)};return f}
+function evS(a,p,dt){const pi=p;for(const e of a)p=evE(e,p,dt);PW.set(a,[pi,p]);return p}
+function evE(e,p,dt){let c;switch(e.k){case'NO':c=!!val(e.v);break;case'NC':c=!val(e.v);break;
+case'P':case'N':{const r=rt(e),cur=!!val(e.v);c=e.k=='P'?cur&&!r.m:!cur&&!!r.m;r.m=cur;break}
+case'CMP':c=(CMPF[e.op]||CMPF['>'])(num(e.a),num(e.b));break;
+case'BR':{let o=false;for(const q of e.paths)o=evS(q,p,dt)||o;PW.set(e,[p,o]);return o}}
+const o=p&&c;PW.set(e,[p,o,c]);return o}
+function evO(e,p,dt){let st=p;switch(e.k){case'COIL':if(e.v)vars[e.v]=p;break;case'NCOIL':if(e.v)vars[e.v]=!p;st=!p;break;
+case'SET':if(p&&e.v)vars[e.v]=true;st=!!vars[e.v];break;case'RST':if(p&&e.v)vars[e.v]=false;st=!!vars[e.v];break;
+case'TON':case'TOF':case'TP':{const f=fbi(e.name,e.k);f.o=D[e.k].ev({st:f.st,p:{pt:+e.pt||0}},[p],dt);st=f.o[0];break}
+case'CTU':case'CTD':{const f=fbi(e.name,e.k);f.o=D[e.k].ev({st:f.st,p:{pv:+e.pv||0}},[p,!!val(e.k=='CTU'?e.r:e.ld)],dt);st=f.o[0];break}
+case'MATH':if(p&&e.dst)vars[e.dst]=(MF[e.op]||MF.ADD)(num(e.a),num(e.b));break}
+PW.set(e,[p,p,st])}
+function scanLd(dt){const c=ldClass();c.inB.forEach(n=>vars[n]=lsig(n));c.inN.forEach(n=>vars[n]=+io(n).v||0);for(const r of ld.rungs){const p=evS(r.s,true,dt);r.o.forEach(o=>evO(o,p,dt))}}
+/* ladder drawing */
+const lsvg=$('#lsvg'),lcv=$('#lcv');
+const short=(t,n=12)=>{t=String(t??'');return t.length>n?t.slice(0,n-1)+'…':t};
+const ln=(x1,y1,x2,y2,p)=>`<line class="lw${p?' on':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+const pw=(o,i)=>(PW.get(o)||[])[i];
+function meas(a){let w=G,h=CH;for(const e of a){const m=measE(e);w+=m.w+G;h=Math.max(h,m.h)}return{w,h}}
+function measE(e){if(e.k!='BR')return{w:LW[e.k],h:CH};const ps=e.paths.map(meas);return{w:Math.max(0,...ps.map(p=>p.w))+32,h:ps.reduce((s,p)=>s+p.h,0)||CH}}
+const sameSlot=(a,b)=>a&&b&&a.arr===b.arr&&a.idx===b.idx;
+function slotSvg(x,y,sl){const i=S.push(sl)-1;return`<g class="slot${lsel&&sameSlot(lsel.slot,sl)?' sel':''}" data-s="${i}"><circle class="sh" cx="${x}" cy="${y}" r="13"/><circle class="sc" cx="${x}" cy="${y}" r="8"/><path d="M${x-4} ${y}h8M${x} ${y-4}v8"/></g>`}
+function dS(a,x,y,rung){let s='',cx=x;const my=y+32;
+for(let i=0;i<=a.length;i++){const p=i<a.length?pw(a[i],0):pw(a,1);s+=ln(cx,my,cx+G,my,p)+slotSvg(cx+G/2,my,{arr:a,idx:i,out:false,rung});cx+=G;if(i==a.length)break;
+const e=a[i];s+=e.k=='BR'?dBR(e,cx,y,rung):dEl(e,cx,y);cx+=measE(e).w}return s}
+function dBR(e,x,y,rung){const m=measE(e),pi=pw(e,0),po=pw(e,1),i=E.push(e)-1;let s='',py=y,lm=y+32;
+e.paths.forEach(p=>{const pm=meas(p),mid=py+32;lm=mid;s+=ln(x+8,mid,x+16,mid,pi)+dS(p,x+16,py,rung)+ln(x+16+pm.w,mid,x+m.w-8,mid,pw(p,1));py+=pm.h});
+s+=ln(x,y+32,x+8,y+32,pi)+ln(x+8,y+32,x+8,lm,pi)+ln(x+m.w-8,y+32,x+m.w-8,lm,po)+ln(x+m.w-8,y+32,x+m.w,y+32,po);
+const sl=lsel&&lsel.el===e;if(sl)s+=`<rect class="brsel" x="${x+2}" y="${y+4}" width="${m.w-4}" height="${m.h-8}" rx="6"/>`;
+s+=`<rect class="eh br" data-e="${i}" x="${x}" y="${y+18}" width="14" height="${lm-y-4}" rx="4"/><rect class="eh br" data-e="${i}" x="${x+m.w-14}" y="${y+18}" width="14" height="${lm-y-4}" rx="4"/>`;return s}
+function dEl(e,x,y){const i=E.push(e)-1,w=LW[e.k],my=y+32,cx=x+w/2,pi=pw(e,0),po=pw(e,1),st=pw(e,2);
+let s=`<g class="le" data-e="${i}"><rect class="eh${lsel&&lsel.el===e?' sel':''}" x="${x}" y="${y+1}" width="${w}" height="${CH-2}" rx="5"/>`;
+const lab=t=>`<text class="lbl" x="${cx}" y="${y+13}" text-anchor="middle">${esc(short(t,13))}</text>`;
+switch(e.k){case'NO':case'NC':case'P':case'N':s+=ln(x,my,cx-9,my,pi)+ln(cx+9,my,x+w,my,po)+`<path class="ct${st?' on':''}" d="M${cx-9} ${my-13}v26M${cx+9} ${my-13}v26${e.k=='NC'?`M${cx-13} ${my+11}L${cx+13} ${my-11}`:''}"/>`+(e.k=='P'||e.k=='N'?`<text class="cl" x="${cx}" y="${my+4}" text-anchor="middle">${e.k}</text>`:'')+lab(e.v);break;
+case'CMP':s+=ln(x,my,x+8,my,pi)+ln(x+w-8,my,x+w,my,po)+`<rect class="lb${st?' on':''}" x="${x+8}" y="${my-21}" width="${w-16}" height="42" rx="4"/><text class="cl" x="${cx}" y="${my-4}" text-anchor="middle">${esc(short(e.a,13))}</text><text class="cl" x="${cx}" y="${my+13}" text-anchor="middle">${esc((e.op||'>')+' '+short(e.b,9))}</text>`;break;
+case'COIL':case'NCOIL':case'SET':case'RST':{const L={NCOIL:'/',SET:'S',RST:'R'}[e.k];s+=ln(x,my,cx-14,my,pi)+ln(cx+14,my,x+w,my,pi)+`<path class="ct${st?' on':''}" d="M${cx-6} ${my-13}a14 14 0 0 0 0 26M${cx+6} ${my-13}a14 14 0 0 1 0 26"/>`+(L?`<text class="cl" x="${cx}" y="${my+4}" text-anchor="middle">${L}</text>`:'')+lab(e.v);break}
+default:{s+=ln(x,my,x+6,my,pi)+`<rect class="lb${st?' on':''}" x="${x+6}" y="${y+17}" width="${w-12}" height="44" rx="4"/><text class="bt" x="${x+13}" y="${y+33}">${e.k=='MATH'?(e.op||'ADD'):e.k}</text>`;const f=fbs[e.name];
+if(D[e.k]&&D[e.k].tm){const pt=+e.pt||1,et=f&&f.t==e.k?f.o[1]:0;s+=`<text class="cs" x="${x+w-13}" y="${y+33}" text-anchor="end">${fmtT(+e.pt||0)}</text><rect class="bar2" x="${x+13}" y="${y+44}" width="${w-26}" height="6" rx="3"/><rect class="fill2" x="${x+13}" y="${y+44}" width="${(w-26)*Math.min(1,et/pt)}" height="6" rx="3"/>`+lab(e.name)}
+else if(e.k=='CTU'||e.k=='CTD'){const cv=f&&f.t==e.k?f.o[1]:(e.k=='CTD'?+e.pv:0),rv=e.k=='CTU'?e.r:e.ld;s+=`<text class="cs" x="${x+w-13}" y="${y+33}" text-anchor="end">PV ${+e.pv||0}</text><text class="cl" x="${x+13}" y="${y+53}">CV ${fmt(cv)}</text><text class="cs" x="${x+w-13}" y="${y+53}" text-anchor="end">${rv?(e.k=='CTU'?'R ':'LD ')+esc(short(rv,7)):''}</text>`+lab(e.name)}
+else{const t=e.op=='MOVE'?`:= ${short(e.a,12)}`:`:= ${short(e.a,6)} ${MS[e.op]||'+'} ${short(e.b,5)}`;s+=`<text class="cl" x="${x+13}" y="${y+53}">${esc(t)}</text>`+lab(e.dst)}}}
+return s+'</g>'}
+function renderLd(){const c=ldClass();renderLio(c);E=[];S=[];const XL=24;let maxW=0;
+const rows=ld.rungs.map(r=>{const ms=meas(r.s),ow=Math.max(84,...r.o.map(o=>LW[o.k]))+2*G,bh=Math.max(ms.h,r.o.length?r.o.length*CH+30:CH);maxW=Math.max(maxW,XL+ms.w+40+ow);return{r,ms,ow,bh}});
+const XR=Math.max(lcv.clientWidth/Zl-30,560,maxW);let y=12,h='';
+rows.forEach(({r,ms,ow,bh},i)=>{h+=`<g class="rh" data-r="${i}"><rect class="rhit${lsel&&lsel.rung===r?' sel':''}" x="${XL+6}" y="${y}" width="${XR-XL-12}" height="24" rx="4"/><text class="rn" x="${XL+14}" y="${y+17}">Nätverk ${i+1}</text><text class="rc" x="${XL+110}" y="${y+17}">${esc(short(r.c,Math.max(10,Math.floor((XR-XL-130)/7.5))))}</text></g>`;
+const by=y+28,my=by+32,p=pw(r.s,1),sx=XL+ms.w,CX=XR-ow;h+=dS(r.s,XL,by,r)+ln(sx,my,CX,my,p);
+if(!r.o.length)h+=ln(CX,my,XR,my,false)+slotSvg(CX+G,my,{arr:r.o,idx:0,out:true,rung:r});
+else{if(r.o.length>1)h+=ln(CX,my,CX,my+(r.o.length-1)*CH,p);r.o.forEach((o,k)=>{const oy=by+k*CH,om=oy+32,ex=CX+G;h+=ln(CX,om,ex,om,p)+dEl(o,ex,oy)+ln(ex+LW[o.k],om,XR,om,p)});
+const ly=my+(r.o.length-1)*CH,sy=by+r.o.length*CH+14;h+=`<line class="lw add" x1="${CX}" y1="${ly}" x2="${CX}" y2="${sy}"/>`+slotSvg(CX,sy,{arr:r.o,idx:r.o.length,out:true,rung:r})}
+y=by+bh+20});
+const rl=`<line class="rail${run?' on':''}" x1="${XL}" y1="6" x2="${XL}" y2="${y}"/><line class="rail" x1="${XR}" y1="6" x2="${XR}" y2="${y}"/>`;
+lsvg.setAttribute('viewBox',`0 0 ${XR+30} ${y+16}`);lsvg.setAttribute('width',(XR+30)*Zl);lsvg.setAttribute('height',(y+16)*Zl);lsvg.innerHTML=rl+h}
+function renderLio(c){const el=$('#lio'),sig=JSON.stringify([c.inB.map(n=>[n,io(n).mode]),c.inN,c.outB,c.outN]);
+if(sig!=el.dataset.sig){el.dataset.sig=sig;let h='';
+if(c.inB.length||c.inN.length)h+='<span class="lh">Ingångar</span>'+c.inB.map(n=>`<button class="chip si" data-in="${esc(n)}">${esc(n)}${io(n).mode=='push'?' <small>tryck</small>':io(n).mode=='nc'?' <small>tryck, NC</small>':''}</button>`).join('')+c.inN.map(n=>`<label class="chip si">${esc(n)}<input type="range" min="0" max="100" step="1" data-nin="${esc(n)}" aria-label="${esc(n)}"><input type="number" step="any" data-nin="${esc(n)}" aria-label="${esc(n)}"></label>`).join('');
+if(c.outB.length||c.outN.length)h+='<span class="lh">Utgångar och minnen</span>'+c.outB.map(n=>`<span class="chip ao" data-ob="${esc(n)}"><i></i>${esc(n)}</span>`).join('')+c.outN.map(n=>`<span class="chip ao" data-onum="${esc(n)}">${esc(n)} <b></b></span>`).join('');
+el.innerHTML=h||'<span class="lh">Lägg till en kontakt och en spole, så dyker ingångar och utgångar upp här.</span>'}
+el.querySelectorAll('[data-in]').forEach(b=>b.classList.toggle('on',lsig(b.dataset.in)));
+el.querySelectorAll('[data-nin]').forEach(i=>{if(i!==document.activeElement)i.value=+io(i.dataset.nin).v||0});
+el.querySelectorAll('[data-ob]').forEach(s=>s.classList.toggle('on',!!vars[s.dataset.ob]));
+el.querySelectorAll('[data-onum]').forEach(s=>s.querySelector('b').textContent=fmt(+vars[s.dataset.onum]||0))}
+$('#lio').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-in]');if(!b)return;pressC=cycles;const sb=S3.on&&S3.ctrl=='ld'&&sc.buttons.find(x=>x.name==b.dataset.in);if(sb){press3(sb,true);if(sb.kind=='push'||sb.kind=='nc'){const u=()=>{removeEventListener('pointerup',u);relLater(()=>press3(sb,false))};addEventListener('pointerup',u)}return}const o=io(b.dataset.in);if(o.mode=='push'||o.mode=='nc'){o.v=true;pressedLd=b.dataset.in}else o.v=!o.v;if(!run)msg('Programmet är stoppat. Tryck Kör för att se vad som händer.');req()});
+$('#lio').addEventListener('input',e=>{const n=e.target.dataset.nin;if(n!==undefined){io(n).v=+e.target.value||0;req()}});
+lsvg.addEventListener('click',e=>{if(panSwallow){panSwallow=false;return}const t=e.target,s=t.closest('[data-s]'),el=t.closest('[data-e]'),r=t.closest('[data-r]');
+if(s)lsel={slot:S[+s.dataset.s]};else if(el)lsel={el:E[+el.dataset.e]};else if(r)lsel={rung:ld.rungs[+r.dataset.r]};else lsel=null;panelLd();req()});
+lsvg.addEventListener('dblclick',e=>{const el=e.target.closest('[data-e]'),x=el&&E[+el.dataset.e];if(!x||!['NO','NC','P','N'].includes(x.k))return;
+if(!ldClass().inB.includes(x.v)){msg(`${x.v||'Variabeln'} styrs av en spole i programmet och kan inte ändras för hand.`);return}const o=io(x.v);o.v=!o.v;msg(`${x.v} är nu ${o.v?1:0}.`);req()});
+/* ladder editing */
+function find(el){for(const r of ld.rungs){let res=null;const sr=a=>a.forEach((e,i)=>{if(res)return;if(e===el)res={arr:a,idx:i,rung:r};else if(e.k=='BR')e.paths.forEach(sr)});sr(r.s);if(res)return res;const i=r.o.indexOf(el);if(i>=0)return{arr:r.o,idx:i,rung:r}}return null}
+function allNames(){const s=new Set();walkAll(e=>['v','name','dst','r','ld','a','b'].forEach(k=>e[k]&&s.add(String(e[k]))));return s}
+const uniq=p=>{const s=allNames();let n=1;while(s.has(p+n))n++;return p+n};
+function mk(k){if(['NO','NC','P','N'].includes(k))return{k,v:uniq('I')};if(k=='CMP')return{k,a:uniq('V'),op:'>',b:'10'};if(k=='BR')return{k,paths:[[],[]]};
+if(['COIL','NCOIL','SET','RST'].includes(k))return{k,v:uniq('Q')};if(D[k]&&D[k].tm)return{k,name:uniq('T'),pt:2000};if(k=='CTU')return{k,name:uniq('C'),pv:5,r:''};if(k=='CTD')return{k,name:uniq('C'),pv:5,ld:''};
+const d=uniq('MW');return{k:'MATH',op:'ADD',a:d,b:'1',dst:d}}
+function ldAdd(k){if(k=='RUNG'){const r={c:'',s:[],o:[]},cur=lsel&&(lsel.rung||(lsel.slot&&lsel.slot.rung)||(lsel.el&&find(lsel.el)?.rung));ld.rungs.splice(cur?ld.rungs.indexOf(cur)+1:ld.rungs.length,0,r);lsel={slot:{arr:r.s,idx:0,out:false,rung:r}};commit();panelLd();req();msg('Nytt nätverk tillagt. Välj en kontakt i listan.');return}
+if(!ld.rungs.length)ld.rungs.push({c:'',s:[],o:[]});
+const out=!!LK[k].out,el=mk(k);let arr,idx,rung;
+if(lsel&&lsel.slot){rung=lsel.slot.rung;if(lsel.slot.out==out){arr=lsel.slot.arr;idx=lsel.slot.idx}}
+else if(lsel&&lsel.el){const f=find(lsel.el);if(f){rung=f.rung;if(!!LK[lsel.el.k].out==out){arr=f.arr;idx=f.idx+1}}}
+else if(lsel&&lsel.rung)rung=lsel.rung;
+rung=rung||ld.rungs[ld.rungs.length-1];if(!arr){arr=out?rung.o:rung.s;idx=arr.length}
+arr.splice(idx,0,el);lsel=k=='BR'?{slot:{arr:el.paths[0],idx:0,out:false,rung}}:{el};commit();panelLd();req();
+if(k=='BR')msg('Parallellgren tillagd. Välj kontakter så hamnar de i den övre grenen, eller klicka på ett + i den undre.');
+else{const f=insp.querySelector('input[data-f]');if(f){f.focus();f.select()}}}
+function ldDel(){if(lsel&&lsel.el){const f=find(lsel.el);if(f)f.arr.splice(f.idx,1)}else if(lsel&&lsel.rung){ld.rungs.splice(ld.rungs.indexOf(lsel.rung),1);if(!ld.rungs.length)ld.rungs.push({c:'',s:[],o:[]})}else return;lsel=null;commit();panelLd();req()}
+const lgroups={};Object.entries(LK).forEach(([k,d])=>(lgroups[d.g]=lgroups[d.g]||[]).push([k,d]));
+$('#lpal').innerHTML=Object.entries(lgroups).map(([g,a])=>`<div><h3>${g}</h3>${a.map(([k,d])=>`<button data-ladd="${k}" title="${esc(d.d)}"><b>${d.s}</b><span>${d.l}</span></button>`).join('')}</div>`).join('');
+$('#lpal').addEventListener('click',e=>{const k=e.target.closest('[data-ladd]')?.dataset.ladd;if(k)ldAdd(k)});
+function panelLd(){let h='';const c=ldClass();
+if(lsel&&lsel.el){const e=lsel.el,L=LK[e.k];h=`<h2>${L.l}<small>${e.k}</small></h2><p>${L.d}</p>`;
+const grp=[['NO','NC','P','N'],['COIL','NCOIL','SET','RST'],['TON','TOF','TP'],['CTU','CTD']].find(g=>g.includes(e.k));
+if(grp)h+=`<label>Typ<select data-f="k">${grp.map(k=>`<option value="${k}"${k==e.k?' selected':''}>${LK[k].l} (${LK[k].s})</option>`).join('')}</select></label>`;
+const tf=(f,l,ph='')=>`<label>${l}<input type="text" data-f="${f}" value="${esc(e[f]??'')}" list="ldn" placeholder="${ph}" autocomplete="off" spellcheck="false"></label>`;
+const nf=(f,l,st)=>`<label>${l}<input type="number" data-f="${f}" value="${+e[f]||0}" step="${st}"></label>`;
+const sf=(f,l,opts)=>`<label>${l}<select data-f="${f}">${opts.map(([v,t])=>`<option value="${esc(v)}"${e[f]==v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+if(['NO','NC','P','N','COIL','NCOIL','SET','RST'].includes(e.k))h+=tf('v','Variabel','t.ex. Start');
+if(e.k=='CMP')h+=tf('a','Vänster värde','t.ex. Temperatur')+sf('op','Jämförelse',[['>','> större än'],['>=','≥ större än eller lika'],['<','< mindre än'],['<=','≤ mindre än eller lika'],['=','= lika med'],['<>','≠ skilt från']])+tf('b','Höger värde','t.ex. 25');
+if(D[e.k]&&D[e.k].tm)h+=tf('name','Namn på timern')+nf('pt','PT, tid i millisekunder',100);
+if(e.k=='CTU')h+=tf('name','Namn på räknaren')+nf('pv','PV, förinställt värde',1)+tf('r','R, nollställ med variabel','valfritt');
+if(e.k=='CTD')h+=tf('name','Namn på räknaren')+nf('pv','PV, förinställt värde',1)+tf('ld','LD, ladda PV med variabel','valfritt');
+if(e.k=='MATH')h+=sf('op','Beräkning',[['MOVE','MOVE, kopiera'],['ADD','ADD, addera'],['SUB','SUB, subtrahera'],['MUL','MUL, multiplicera'],['DIV','DIV, dividera']])+tf('a','IN1','variabel eller tal')+(e.op!='MOVE'?tf('b','IN2','variabel eller tal'):'')+tf('dst','Spara resultatet i');
+if(e.k=='BR')h+=`<p>${e.paths.length} parallella vägar.</p><div class="row2"><button data-act="addpath">Lägg till väg</button><button data-act="delpath"${e.paths.length<2?' disabled':''}>Ta bort nedersta</button></div>`;
+else if(!L.out)h+=`<div class="row2"><button data-act="wrap">Lägg parallellt</button></div>`;
+h+=`<button class="danger" data-act="del">Ta bort ${e.k=='BR'?'parallellgrenen med innehåll':'delen'} <kbd>Delete</kbd></button>`}
+else if(lsel&&lsel.slot)h=`<h2>Infogningspunkt</h2><p>${lsel.slot.out?'Klicka på en spole eller box i listan till vänster så hamnar den här.':'Klicka på en kontakt, en jämförelse eller en parallellgren i listan till vänster så hamnar den här.'}</p>`;
+else if(lsel&&lsel.rung){const r=lsel.rung,i=ld.rungs.indexOf(r);h=`<h2>Nätverk ${i+1}</h2><label>Kommentar<input type="text" data-rc="1" value="${esc(r.c)}" maxlength="80"></label><div class="row2"><button data-act="up"${i==0?' disabled':''}>Flytta upp</button><button data-act="down"${i==ld.rungs.length-1?' disabled':''}>Flytta ner</button></div><button class="danger" data-act="delrung">Ta bort nätverket <kbd>Delete</kbd></button>`}
+else{h=`<h2>Så bygger du en stege</h2><ol><li>Klicka på ett <b>+</b> på en ledning för att välja var nästa del ska hamna.</li><li>Klicka på en kontakt, spole eller box i listan till vänster.</li><li>Ge delen ett variabelnamn. Samma namn betyder samma signal.</li><li>Parallellkoppla med knappen Lägg parallellt.</li><li>Styr ingångarna med knapparna ovanför stegen, eller dubbelklicka på en kontakt.</li></ol><p>Kontakter i serie är OCH, parallella vägar är ELLER. Kontakter som ingen spole styr blir ingångar. Timers och räknare läser du med T1.Q, T1.ET, C1.Q och C1.CV.</p><p>Nätverken körs uppifrån och ner, ett varv i taget. Grönt visar var strömmen går just nu.</p>`;
+if(c.inB.length)h+=`<h3>Ingångarnas typ</h3>`+c.inB.map(n=>`<label>${esc(n)}<select data-mode="${esc(n)}"><option value="toggle"${io(n).mode!='push'?' selected':''}>Brytare</option><option value="push"${io(n).mode=='push'?' selected':''}>Tryckknapp, slutande</option><option value="nc"${io(n).mode=='nc'?' selected':''}>Tryckknapp, brytande (NC)</option></select></label>`).join('')}
+const names=new Set([...c.inB,...c.inN,...c.outB,...c.outN]);c.fb.forEach(([n,t])=>D[t].outs.forEach(o=>names.add(n+'.'+o.n)));
+h+=`<datalist id="ldn">${[...names].sort().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;insp.innerHTML=h}
+function ldInput(e){const t=e.target;if(t.dataset.f&&lsel&&lsel.el&&t.tagName=='INPUT'){const f=t.dataset.f;lsel.el[f]=t.type=='number'?(+t.value||0):t.value.replace(/\s+/g,'_');req()}
+if(t.dataset.rc&&lsel&&lsel.rung){lsel.rung.c=t.value;req()}}
+function ldChange(e){const t=e.target;if(t.dataset.mode){const o=io(t.dataset.mode);o.mode=t.value;o.v=false;commit();req();return}
+if(t.dataset.f&&lsel&&lsel.el){const el=lsel.el;if(t.tagName=='SELECT'){el[t.dataset.f]=t.value;RT.delete(el);if(t.dataset.f=='k'){if(el.k=='CTU'&&el.r===undefined)el.r='';if(el.k=='CTD'&&el.ld===undefined)el.ld=''}panelLd()}commit();req()}
+if(t.dataset.rc)commit()}
+function ldClick(e){const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;const r=lsel&&lsel.rung,el=lsel&&lsel.el;
+if(a=='del'||a=='delrung')return ldDel();
+if(a=='wrap'&&el){const f=find(el);if(!f)return;const br={k:'BR',paths:[[el],[]]};f.arr[f.idx]=br;lsel={slot:{arr:br.paths[1],idx:0,out:false,rung:f.rung}};msg('Den nya undre vägen är vald. Klicka på en kontakt i listan så hamnar den där.')}
+if(a=='addpath'&&el)el.paths.push([]);if(a=='delpath'&&el&&el.paths.length>1)el.paths.pop();
+if((a=='up'||a=='down')&&r){const i=ld.rungs.indexOf(r),j=a=='up'?i-1:i+1;if(j<0||j>=ld.rungs.length)return;ld.rungs[i]=ld.rungs[j];ld.rungs[j]=r}
+commit();panelLd();req()}
+function ldST(){const c=ldClass(),v=[],body=[];let k=0;
+const ref=n=>{n=String(n??'').trim();if(!n)return'FALSE';if(/^-?\d/.test(n))return n.replace(',','.');if(/^(TRUE|FALSE)$/i.test(n))return n.toUpperCase();if(n.includes('.')){const [b,m]=n.split('.');return san(b)+'.'+String(m).toUpperCase()}return san(n)};
+c.inB.forEach((n,i)=>v.push(`${san(n)} AT %IX0.${i} : BOOL;`));c.inN.forEach((n,i)=>v.push(`${san(n)} AT %IW${2*i} : REAL;`));c.outB.forEach((n,i)=>v.push(`${san(n)} AT %QX0.${i} : BOOL;`));c.outN.forEach(n=>v.push(`${san(n)} : REAL;`));c.fb.forEach(([n,t])=>v.push(`${san(n)} : ${t};`));
+const it=(e,L)=>{switch(e.k){case'NO':return ref(e.v);case'NC':return'NOT '+ref(e.v);
+case'P':case'N':{const n=(e.k=='P'?'RT_':'FT_')+(++k);v.push(`${n} : ${e.k=='P'?'R_TRIG':'F_TRIG'};`);L.push(`${n}(CLK := ${ref(e.v)});`);return n+'.Q'}
+case'CMP':return`${ref(e.a)} ${e.op||'>'} ${ref(e.b)}`;case'BR':return'('+e.paths.map(p=>ex(p,L)).join(' OR ')+')'}};
+const ex=(a,L)=>{const t=a.map(e=>it(e,L));return t.length?t.map(x=>/ (>|<|=|>=|<=|<>) /.test(x)&&t.length>1?'('+x+')':x).join(' AND '):'TRUE'};
+ld.rungs.forEach((r,i)=>{const L=[];let e=ex(r.s,L);body.push(`(* Nätverk ${i+1}${r.c?': '+r.c.replace(/\*\)/g,''):''} *)`,...L);
+if(r.o.length>1&&!/^[\w.]+$/.test(e)){const n='N'+(i+1);v.push(`${n} : BOOL;`);body.push(`${n} := ${e};`);e=n}
+const iff=s=>e=='TRUE'?s:`IF ${e} THEN ${s} END_IF;`;
+r.o.forEach(o=>{switch(o.k){case'COIL':body.push(`${ref(o.v)} := ${e};`);break;case'NCOIL':body.push(`${ref(o.v)} := NOT (${e});`);break;
+case'SET':body.push(iff(`${ref(o.v)} := TRUE;`));break;case'RST':body.push(iff(`${ref(o.v)} := FALSE;`));break;
+case'TON':case'TOF':case'TP':body.push(`${san(o.name)}(IN := ${e}, PT := T#${+o.pt||0}MS);`);break;
+case'CTU':body.push(`${san(o.name)}(CU := ${e}, R := ${ref(o.r)}, PV := ${+o.pv||0});`);break;case'CTD':body.push(`${san(o.name)}(CD := ${e}, LD := ${ref(o.ld)}, PV := ${+o.pv||0});`);break;
+case'MATH':body.push(iff(`${ref(o.dst)} := ${o.op=='MOVE'?ref(o.a):ref(o.a)+' '+MS[o.op]+' '+ref(o.b)};`))}});body.push('')});
+return `(* Strukturerad text (IEC 61131-3) genererad från ladder.\n   Nätverken står i samma ordning som PLC:n kör dem. *)\nPROGRAM Main\nVAR\n${[...new Set(v)].map(x=>'    '+x).join('\n')}\nEND_VAR\n\n${body.join('\n')}\nEND_PROGRAM`}
+/* ladder examples */
+const C=(k,v)=>({k,v}),CP=(a,op,b)=>({k:'CMP',a,op,b}),BRr=(...p)=>({k:'BR',paths:p});
+const LEX=[
+{name:'Motor med självhållning',info:'Tryck Start: spolen Motor drar och kontakten Motor i den undre grenen håller kvar strömmen. Stopp är en brytande kontakt och bryter kretsen.',
+d:{rungs:[{c:'Start/stopp med självhållning',s:[BRr([C('NO','Start')],[C('NO','Motor')]),C('NC','Stopp')],o:[C('COIL','Motor')]}],io:{Start:{mode:'push',v:false},Stopp:{mode:'push',v:false}}}},
+{name:'Motor med nödstopp',info:'Slå på Nödstopp medan motorn går: den stannar direkt. Tryck Start medan nödstoppet är på: inget händer. Slå av nödstoppet: motorn står kvar tills du trycker Start igen. Start är en flankkontakt (P), så det räcker inte att hålla inne Start när nödstoppet släpps.',
+d:{rungs:[{c:'Motor: start på flank, självhållning, stopp och nödstopp bryter',s:[BRr([C('P','Start')],[C('NO','Motor')]),C('NC','Stopp'),C('NC','Nödstopp')],o:[C('COIL','Motor')]}, {c:'Lampa som visar att nödstoppet är intryckt',s:[C('NO','Nödstopp')],o:[C('COIL','Nödstopplampa')]}],io:{Start:{mode:'push',v:false},Stopp:{mode:'push',v:false},'Nödstopp':{mode:'toggle',v:false}}}},
+{name:'Blinkljus med två timers',info:'Till är påslagen. T1 och T2 startar varandra så att lampan blinkar en halv sekund i taget. Ändra PT för att ändra takten.',
+d:{rungs:[{c:'T1 räknar så länge T2 inte är klar',s:[C('NO','Till'),C('NC','T2.Q')],o:[{k:'TON',name:'T1',pt:500}]},{c:'T2 startar när T1 är klar',s:[C('NO','T1.Q')],o:[{k:'TON',name:'T2',pt:500}]},{c:'Lampan följer T1',s:[C('NO','T1.Q')],o:[C('COIL','Lampa')]}],io:{Till:{mode:'toggle',v:true}}}},
+{name:'Räknare',info:'Tryck Puls fem gånger så tänds Klar. Fler tänds när mer än 2 pulser räknats. Nollställ börjar om.',
+d:{rungs:[{c:'Räkna pulser, nollställ med Nollställ',s:[C('NO','Puls')],o:[{k:'CTU',name:'C1',pv:5,r:'Nollställ'}]},{c:'Klar när räknaren nått PV',s:[C('NO','C1.Q')],o:[C('COIL','Klar')]},{c:'Mer än två pulser',s:[CP('C1.CV','>','2')],o:[C('COIL','Fler')]}],io:{Puls:{mode:'push',v:false},'Nollställ':{mode:'push',v:false}}}},
+{name:'Fläkt med termostat',info:'Dra Temperatur över 25 i fältet ovanför stegen. Efter 2 sekunder startar fläkten. Manuell kör fläkten direkt.',
+d:{rungs:[{c:'Varmt i mer än 2 sekunder',s:[CP('Temperatur','>','25')],o:[{k:'TON',name:'T1',pt:2000}]},{c:'Fläkten går på termostat eller manuellt',s:[BRr([C('NO','T1.Q')],[C('NO','Manuell')])],o:[C('COIL','Fläkt')]}],io:{Temperatur:{v:22},Manuell:{mode:'toggle',v:false}}}},
+{name:'Larm med kvittering',info:'Höj Nivå över 80: larmet sätts och ligger kvar även när nivån sjunker. Kvittera fungerar bara när nivån är 80 eller lägre.',
+d:{rungs:[{c:'Larm när nivån går över 80',s:[CP('Nivå','>','80')],o:[C('SET','Larm')]},{c:'Kvittera när nivån är normal igen',s:[C('P','Kvittera'),CP('Nivå','<=','80')],o:[C('RST','Larm')]},{c:'Sirenen följer larmet',s:[C('NO','Larm')],o:[C('COIL','Siren')]}],io:{'Nivå':{v:50},Kvittera:{mode:'push',v:false}}}},
+{name:'Varningslampa med NAND',info:'Två skyddsluckor, 1 = stängd. Varning lyser om inte båda luckorna är stängda. Nätverk 1 gör det med två brytande kontakter parallellt, nätverk 2 med två slutande kontakter i serie och en negerad spole. Båda ger samma resultat.',
+d:{rungs:[{c:'NAND med två brytande kontakter parallellt',s:[BRr([C('NC','Lucka1')],[C('NC','Lucka2')])],o:[C('COIL','Varning')]},{c:'Samma NAND: AND i serie och negerad spole',s:[C('NO','Lucka1'),C('NO','Lucka2')],o:[C('NCOIL','Varning2')]}],io:{Lucka1:{mode:'toggle',v:false},Lucka2:{mode:'toggle',v:false}}}},
+{name:'Trappbelysning med XOR',info:'Två vanliga strömbrytare, Nere och Uppe. Ändra vilken som helst så växlar lampan. XOR byggs här av två parallella vägar med en slutande och en brytande kontakt i varje, precis som en trappkoppling.',
+d:{rungs:[{c:'Lampa = Nere XOR Uppe',s:[BRr([C('NO','Nere'),C('NC','Uppe')],[C('NC','Nere'),C('NO','Uppe')])],o:[C('COIL','Lampa')]}],io:{Nere:{mode:'toggle',v:false},Uppe:{mode:'toggle',v:false}}}},
+{name:'Strömstötsrelä med tryckknappar',info:'Tryckknappar på tre våningar. Varje tryck ger en puls i ett programvarv, och Puls XOR Lampa vänder lampan. Det är så ett strömstötsrelä fungerar.',
+d:{rungs:[{c:'En puls när någon knapp trycks ner',s:[BRr([C('P','Plan1')],[C('P','Plan2')],[C('P','Plan3')])],o:[C('COIL','Puls')]},{c:'Växla: Lampa = Puls XOR Lampa',s:[BRr([C('NO','Puls'),C('NC','Lampa')],[C('NC','Puls'),C('NO','Lampa')])],o:[C('COIL','Lampa')]}],io:{Plan1:{mode:'push',v:false},Plan2:{mode:'push',v:false},Plan3:{mode:'push',v:false}}}},
+{name:'Lampa med RS och flanker',info:'Start är slutande: en positiv flank (0→1) sätter L1. Stopp är brytande (NC): signalen är 1 i vila och blir 0 när du trycker, och den negativa flanken (1→0) återställer L1. Återställ-nätverket ligger sist, så stopp vinner om båda kommer samtidigt.',
+d:{rungs:[{c:'Positiv flank på Start sätter L1',s:[C('P','Start')],o:[C('SET','L1')]},{c:'Negativ flank på Stopp återställer L1',s:[C('N','Stopp')],o:[C('RST','L1')]}],io:{Start:{mode:'push',v:false},Stopp:{mode:'nc',v:false}}}},
+{name:'Tom stege',info:'En tom stege att bygga på.',d:{rungs:[{c:'',s:[],o:[]}],io:{}}}];
+function setView(v){if(v=='d3'&&document.body.dataset.owner!=='1')v='ld';view=v;if(v=='d3'&&!S3.on){S3.on=true;try{localStorage.setItem(K+'-s3on','1')}catch(e){}}document.body.dataset.view=v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view==v));try{localStorage.setItem(K+'-view',v)}catch(e){}exOpts();if(v!='d3')zlabel();panel();req();if(v=='d3')ensureThree(()=>{if(!T3)init3()});
+msg(v=='d3'?'3D: beskriv scenen till vänster eller välj ett exempel. Knappar och sensorer i scenen blir ingångar i programmet, motorer, stopp och lampor blir utgångar.':v=='ld'?'Ladder: kontakter i serie är OCH, parallella grenar är ELLER. Styr ingångarna med knapparna ovanför stegen.':'FBD: dra från en utgång till en ingång för att koppla ihop blocken.')}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+addEventListener('resize',()=>{if(view=='ld')req()});
+/* ===== 3D-scen ===== */
+let sc={belts:[],feeders:[],sensors:[],stops:[],pushers:[],buttons:[],lamps:[],err:[],boxes:[],out:0,pushed:0,end:0},scText='',T3=null,bid3=0,sig3='';
+const BOXL=0.6,LAMPC={grön:0x2fd16a,gron:0x2fd16a,röd:0xff3b30,rod:0xff3b30,gul:0xffd60a,blå:0x3b8bff,bla:0x3b8bff,vit:0xffffff};
+function parseScene(txt){const r={belts:[],feeders:[],sensors:[],stops:[],pushers:[],buttons:[],lamps:[],err:[]};let x=0;const names=new Set();
+txt.split('\n').forEach((raw,i)=>{const line=raw.replace(/#.*/,'').trim();if(!line)return;const w=line.split(/\s+/),kw=w[0].toLowerCase(),name=w[1];
+const low=w.map(t=>t.toLowerCase()),opt=k=>{const j=low.indexOf(k);return j>0&&j<w.length-1?w[j+1]:null},has=k=>low.includes(k);
+const num=(k,d)=>{const v=opt(k);if(v==null)return d;const n=parseFloat(v.replace(',','.'));return isNaN(n)?d:n};
+const err=m=>r.err.push(`Rad ${i+1}: ${m}`);
+if(!name){err(`"${w[0]}" behöver ett namn, till exempel "${w[0]} S1".`);return}
+if(names.has(name)&&kw!='matare'){err(`namnet ${name} används redan.`);return}names.add(name);
+const belt=()=>{const n=opt('på'),b=r.belts.find(b=>b.name==n);if(!b)err(n?`hittar inget band som heter ${n}. Skriv bandet på en rad ovanför.`:`skriv vilket band, till exempel "på B1".`);return b};
+const at=b=>Math.min(b.len,Math.max(0,num('vid',b.len/2)));
+switch(kw){
+case'band':{const len=Math.min(30,Math.max(1,num('längd',6)));r.belts.push({name,len,x0:x,motor:opt('motor')||name,speed:Math.min(3,Math.max(.2,num('fart',1))),off:0});x+=len;break}
+case'matare':case'låda':case'lådor':{const b=belt();if(b)r.feeders.push({name,b,every:opt('av')?0:Math.max(.5,num('var',4)),ctl:opt('av'),t:99,m:false});break}
+case'sensor':case'fotocell':{const b=belt();if(b)r.sensors.push({name,x:b.x0+at(b),nc:has('nc')});break}
+case'stopp':case'stoppare':{const b=belt();if(b)r.stops.push({name,x:b.x0+at(b),e:0});break}
+case'skjutare':{const b=belt();if(b)r.pushers.push({name,x:b.x0+at(b),e:0});break}
+case'knapp':r.buttons.push({name,kind:has('nc')?'nc':'push',p:false});break;
+case'brytare':r.buttons.push({name,kind:'toggle',p:false});break;
+case'nödstopp':case'nodstopp':r.buttons.push({name,kind:'estop',p:false});break;
+case'lampa':r.lamps.push({name,col:LAMPC[(opt('färg')||'grön').toLowerCase()]??LAMPC.grön});break;
+default:err(`okänt ord "${w[0]}". Använd band, matare, sensor, stopp, skjutare, knapp, brytare, nödstopp eller lampa.`)}});
+r.end=x;return r}
+const bsig=b=>b.kind=='push'?b.p:b.kind=='nc'?!b.p:b.kind=='toggle'?b.p:!b.p;
+function outVal(n){if(!n)return false;if(S3.ctrl=='ld')return!!vars[n];const b=blocks.find(b=>b.t=='OUT'&&b.name==n);return b?!!b.i[0]:false}
+const beltAt=x=>sc.belts.find(b=>x>=b.x0&&x<b.x0+b.len);
+const free3=x=>!sc.boxes.some(b=>!b.push&&Math.abs(b.x-x)<BOXL+.05);
+function upd3(){const m=S3.m;m.clear();sc.buttons.forEach(b=>m.set(b.name,bsig(b)));sc.sensors.forEach(s=>{const hit=sc.boxes.some(b=>!b.push&&Math.abs(b.x-s.x)<BOXL/2);m.set(s.name,s.nc?!hit:hit)})}
+function step3(dt){
+sc.feeders.forEach(f=>{const x=f.b.x0+.4;if(f.ctl){const v=outVal(f.ctl);if(v&&!f.m&&free3(x))spawn3(x);f.m=v}else{f.t+=dt;if(f.t>=f.every&&free3(x)){spawn3(x);f.t=0}}});
+sc.belts.forEach(b=>{b.on=outVal(b.motor);if(b.on)b.off+=b.speed*dt});
+const bx=sc.boxes.filter(b=>!b.push).sort((a,c)=>c.x-a.x);let ahead=null;
+for(const b of bx){const bl=beltAt(b.x);let nx=b.x;if(bl&&bl.on)nx=b.x+bl.speed*dt;else if(!bl)nx=b.x+1.5*dt;
+if(ahead)nx=Math.min(nx,Math.max(b.x,ahead.x-BOXL-.02));
+sc.stops.forEach(s=>{if(s.e>.5&&b.x+BOXL/2<=s.x+.01)nx=Math.min(nx,Math.max(b.x,s.x-BOXL/2-.03))});
+b.x=nx;if(b.x-BOXL/2>sc.end){b.y-=4*dt;}ahead=b}
+sc.stops.forEach(s=>{const t=outVal(s.name)?1:0;s.e+=Math.sign(t-s.e)*Math.min(Math.abs(t-s.e),dt/.15)});
+sc.pushers.forEach(p=>{const t=outVal(p.name)?1:0;p.e+=Math.sign(t-p.e)*Math.min(Math.abs(t-p.e),dt/.35);if(p.e>.2)sc.boxes.forEach(b=>{if(!b.push&&Math.abs(b.x-p.x)<.45)b.push=true})});
+sc.boxes.forEach(b=>{if(b.push)b.z+=2.6*dt});
+sc.boxes=sc.boxes.filter(b=>{if(b.push&&b.z>1.5){sc.pushed++;rm3(b);return false}if(b.y<-1.2){sc.out++;rm3(b);return false}return true})}
+function spawn3(x){const b={id:++bid3,x,y:0,z:0,push:false};sc.boxes.push(b);if(T3)mkBox3(b)}
+function rm3(b){if(b.mesh&&T3)T3.root.remove(b.mesh)}
+function buildScene(){const r=parseScene(scText);sc={...r,boxes:[],out:0,pushed:0};bid3=0;sig3='';
+$('#s3err').innerHTML=r.err.map(e=>`<p>${esc(e)}</p>`).join('');try{localStorage.setItem(K+'-scene',scText)}catch(e){}if(T3)build3();upd3()}
+/* three.js */
+function ensureThree(cb){if(window.THREE)return cb();const m=$('#d3msg');m.textContent='Laddar 3D-motorn…';const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+s.onload=()=>{m.textContent='Dra för att vrida, scrolla för att zooma, högerklicka eller håll Skift och dra för att flytta. Klicka på knapparna i panelen.';cb()};s.onerror=()=>{m.textContent='3D-motorn kunde inte laddas. Logiken körs ändå, och du kan styra knapparna från panelen till höger.'};document.head.appendChild(s)}
+function label3(text){const c=document.createElement('canvas'),x=c.getContext('2d'),f='600 44px "IBM Plex Sans",sans-serif';x.font=f;const w=Math.ceil(x.measureText(text).width)+40;c.width=w;c.height=70;
+const tex=new THREE.CanvasTexture(c),sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));sp.scale.set(w/70*.4,.4,1);sp.renderOrder=9;
+sp.userData={c,x,f,text,tex,st:null};drawLabel3(sp,false);return sp}
+function drawLabel3(sp,on){const u=sp.userData;if(u.st===on)return;u.st=on;const{c,x}=u;x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(20,24,28,.78)';x.beginPath();x.roundRect?x.roundRect(0,0,c.width,c.height,14):x.rect(0,0,c.width,c.height);x.fill();
+x.font=u.f;x.fillStyle=on?'#ffe14d':'#ffffff';x.textBaseline='middle';x.fillText(u.text,20,37);u.tex.needsUpdate=true}
+const M3=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:.1,...o});
+function mkBox3(b){const g=new THREE.BoxGeometry(BOXL-.04,.45,.5),m=new THREE.Mesh(g,M3(0xc49a6c));m.castShadow=true;b.mesh=m;T3.root.add(m)}
+function init3(){const T=THREE,el=$('#d3cv'),r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio));r.shadowMap.enabled=true;el.prepend(r.domElement);
+const s=new T.Scene(),c=new T.PerspectiveCamera(45,1,.1,300);s.add(new T.HemisphereLight(0xffffff,0x8a939c,.85));const d=new T.DirectionalLight(0xffffff,.75);d.position.set(8,14,10);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-25,right:25,top:25,bottom:-25});s.add(d);
+const fl=new T.Mesh(new T.PlaneGeometry(200,200),M3(0xc9cfd4,{roughness:1}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;s.add(fl);const gr=new T.GridHelper(200,200,0xaab2b9,0xb9c0c6);gr.position.y=.002;s.add(gr);
+T3={r,s,c,root:new T.Group(),tgt:new T.Vector3(),th:-.5,ph:.75,dist:14,ray:new T.Raycaster(),btns:[]};s.add(T3.root);
+new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;r.setSize(w,h,false);r.domElement.style.width=w+'px';r.domElement.style.height=h+'px';c.aspect=w/h;c.updateProjectionMatrix()}).observe(el);
+let dr=null;const cvs=r.domElement;cvs.addEventListener('contextmenu',e=>e.preventDefault());
+cvs.addEventListener('pointerdown',e=>{const rc=cvs.getBoundingClientRect(),v=new T.Vector2((e.clientX-rc.left)/rc.width*2-1,-(e.clientY-rc.top)/rc.height*2+1);T3.ray.setFromCamera(v,c);const h=T3.ray.intersectObjects(T3.btns,false)[0];
+if(h){const b=h.object.userData.btn;pressC=cycles;press3(b,true);dr={btn:b};return}dr={x:e.clientX,y:e.clientY,pan:e.button==2||e.shiftKey};cvs.setPointerCapture(e.pointerId)});
+cvs.addEventListener('pointermove',e=>{if(!dr||dr.btn)return;const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.x=e.clientX;dr.y=e.clientY;
+if(dr.pan){const k=T3.dist*.0016,f=new T.Vector3(Math.sin(T3.th),0,Math.cos(T3.th)),rt=new T.Vector3(f.z,0,-f.x);T3.tgt.addScaledVector(rt,-dx*k).addScaledVector(f,-dy*k)}else{T3.th-=dx*.006;T3.ph=Math.min(1.45,Math.max(.12,T3.ph+dy*.005))}});
+addEventListener('pointerup',()=>{if(dr&&dr.btn){const bb=dr.btn;relLater(()=>press3(bb,false))}dr=null});
+cvs.addEventListener('wheel',e=>{e.preventDefault();T3.dist=Math.min(80,Math.max(3,T3.dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+build3()}
+function press3(b,down){if(b.kind=='push'||b.kind=='nc')b.p=down;else if(down)b.p=!b.p;upd3();req()}
+function stripeTex(){const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#24292e';x.fillRect(0,0,64,64);x.fillStyle='#3a4148';x.fillRect(0,0,10,64);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function build3(){const T=THREE,R=T3.root;while(R.children.length)R.remove(R.children[0]);T3.btns=[];const add=(m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;R.add(m);return m};
+const lab=(t,x,y,z)=>{const s=label3(t);s.position.set(x,y,z);R.add(s);return s};
+sc.belts.forEach(b=>{const cx=b.x0+b.len/2;add(new T.Mesh(new T.BoxGeometry(b.len,.14,1.16),M3(0x46505a,{metalness:.4})),cx,.72,0);
+const tex=stripeTex();tex.repeat.set(b.len/.5,1);const top=new T.Mesh(new T.PlaneGeometry(b.len-.02,1),M3(0xffffff,{map:tex,roughness:.9}));top.rotation.x=-Math.PI/2;add(top,cx,.795,0);b.tex=tex;
+for(let lx=b.x0+.25;lx<b.x0+b.len;lx+=Math.max(1.2,b.len/Math.ceil(b.len/2)))[-.5,.5].forEach(z=>add(new T.Mesh(new T.BoxGeometry(.07,.66,.07),M3(0x8c959d,{metalness:.5})),lx,.33,z));
+const mo=add(new T.Mesh(new T.CylinderGeometry(.16,.16,.36,24),M3(0xc8261b,{metalness:.3})),b.x0+.35,.62,-.8);mo.rotation.x=Math.PI/2;b.mo=mo;b.lab=lab(b.motor,b.x0+.35,1.15,-.95)});
+sc.sensors.forEach(s=>{[-.64,.64].forEach(z=>add(new T.Mesh(new T.BoxGeometry(.1,.34,.1),M3(0x6a8a22)),s.x,.97,z));
+const beam=new T.Mesh(new T.CylinderGeometry(.012,.012,1.28,8),new T.MeshBasicMaterial({color:0xff4d4d,transparent:true,opacity:.55}));beam.rotation.x=Math.PI/2;add(beam,s.x,1.02,0).castShadow=false;s.beam=beam;s.lab=lab(s.name,s.x,1.45,.64)});
+sc.stops.forEach(s=>{s.m=add(new T.Mesh(new T.BoxGeometry(.06,.32,1.02),M3(0xc8261b)),s.x,.6,0);s.lab=lab(s.name,s.x,1.5,-.64)});
+sc.pushers.forEach(p=>{add(new T.Mesh(new T.BoxGeometry(.5,.3,.3),M3(0xa51d13)),p.x,.97,-.92);p.m=add(new T.Mesh(new T.BoxGeometry(.56,.34,.06),M3(0xc8261b)),p.x,.97,-.6);p.lab=lab(p.name,p.x,1.5,-.92)});
+const items=[...sc.buttons.map(b=>({b})),...sc.lamps.map(l=>({l}))];if(items.length){const W=Math.max(1,items.length*.42+.2),px=-1.6,pz=1.4;
+add(new T.Mesh(new T.BoxGeometry(.08,1.1,.08),M3(0x8c959d)),px,.55,pz-.1);add(new T.Mesh(new T.BoxGeometry(W,.55,.22),M3(0xd9dde1)),px,1.3,pz);
+items.forEach((it,k)=>{const x=px-W/2+.31+k*.42,y=1.3,z=pz+.12;
+if(it.b){const b=it.b,col=b.kind=='push'?0x2a9d3a:b.kind=='toggle'?0x30363c:0xd02a1e;const g=b.kind=='estop'?new T.CylinderGeometry(.15,.12,.1,28):new T.CylinderGeometry(.1,.1,.1,24);const m=add(new T.Mesh(g,M3(col)),x,y,z+.05);m.rotation.x=Math.PI/2;
+if(b.kind=='estop')add(new T.Mesh(new T.CylinderGeometry(.19,.19,.02,28),M3(0xffd60a)),x,y,z).rotation.x=Math.PI/2;m.userData.btn=b;T3.btns.push(m);b.m=m;b.z0=z+.05;b.lab=lab(b.name,x,y+.42,z+.1)}
+else{const l=it.l,m=add(new T.Mesh(new T.SphereGeometry(.1,20,14),M3(l.col,{emissive:l.col,emissiveIntensity:0,transparent:true,opacity:.9})),x,y,z+.04);l.m=m;l.lab=lab(l.name,x,y+.42,z+.1)}})}
+sc.boxes.forEach(mkBox3);const L=Math.max(sc.end,4);T3.tgt.set(L/2-.8,.8,.3);T3.th=.3;T3.ph=.6;T3.dist=Math.min(50,Math.max(7,L*.95))}
+function sync3(){const T=THREE;sc.belts.forEach(b=>{if(b.tex)b.tex.offset.x=-b.off/.5;if(b.mo){b.mo.material.emissive.setHex(b.on?0x661008:0);drawLabel3(b.lab,!!b.on)}});
+sc.sensors.forEach(s=>{const v=S3.m.get(s.name);s.beam.material.color.setHex(v?0xffe14d:0xff4d4d);s.beam.material.opacity=v?.95:.55;drawLabel3(s.lab,!!v)});
+sc.stops.forEach(s=>{s.m.position.y=.6+.36*s.e;drawLabel3(s.lab,outVal(s.name))});
+sc.pushers.forEach(p=>{p.m.position.z=-.74+1.2*p.e;drawLabel3(p.lab,outVal(p.name))});
+sc.buttons.forEach(b=>{if(b.m){b.m.position.z=b.z0-(b.p&&b.kind!='toggle'?.04:0)-(b.kind=='estop'&&b.p?.04:0);if(b.kind=='toggle')b.m.material.color.setHex(b.p?0x2a9d3a:0x30363c);drawLabel3(b.lab,bsig(b))}});
+sc.lamps.forEach(l=>{if(l.m){const v=outVal(l.name);l.m.material.emissiveIntensity=v?1.1:0;l.m.material.opacity=v?1:.55;drawLabel3(l.lab,v)}});
+sc.boxes.forEach(b=>{if(!b.mesh)mkBox3(b);b.mesh.position.set(b.x,1.025+b.y,b.z)});
+const c=T3.c,t=T3.tgt;c.position.set(t.x+T3.dist*Math.cos(T3.ph)*Math.sin(T3.th),t.y+T3.dist*Math.sin(T3.ph),t.z+T3.dist*Math.cos(T3.ph)*Math.cos(T3.th));c.lookAt(t)}
+let lt3=0;function loop3(t){requestAnimationFrame(loop3);const dt=Math.min(.05,(t-(lt3||t))/1000);lt3=t;if(run)step3(dt);if(T3&&view=='d3'){sync3();T3.r.render(T3.s,T3.c)}}
+requestAnimationFrame(loop3);
+/* 3D panel */
+function names3(){return{ins:[...sc.buttons.map(b=>b.name),...sc.sensors.map(s=>s.name)],outs:[...new Set([...sc.belts.map(b=>b.motor),...sc.stops.map(s=>s.name),...sc.pushers.map(p=>p.name),...sc.lamps.map(l=>l.name),...sc.feeders.filter(f=>f.ctl).map(f=>f.ctl)])]}}
+function progNames(){if(S3.ctrl=='ld'){const c=ldClass();return{ins:new Set([...c.inB,...c.inN]),outs:new Set([...c.outB,...c.outN])}}return{ins:new Set(blocks.filter(b=>b.t=='IN'||b.t=='AIN').map(b=>b.name)),outs:new Set(blocks.filter(b=>b.t=='OUT').map(b=>b.name))}}
+function panel3(){const n=names3();insp.innerHTML=`<h2>Koppling till PLC</h2><label>Scenen styrs av<select data-ctrl="1"><option value="ld"${S3.ctrl=='ld'?' selected':''}>Ladder-programmet</option><option value="fbd"${S3.ctrl=='fbd'?' selected':''}>FBD-programmet</option></select></label>
+<label class="ck" style="margin-top:12px"><input type="checkbox" data-s3on="1"${S3.on?' checked':''}>Scenen styr programmets ingångar</label><p style="margin-top:10px">Namnen i scenen kopplas till variabler med samma namn i programmet. Knappar och sensorer blir ingångar. Motorer, stopp, skjutare och lampor blir utgångar.</p>
+<h3>Sensorer och knappar (ingångar)</h3><div class="chips">${n.ins.map(x=>sc.buttons.some(b=>b.name==x)?`<button class="chip si" data-b3="${esc(x)}">${esc(x)}</button>`:`<span class="chip si" data-s3="${esc(x)}">${esc(x)}</span>`).join('')||'<span class="lh">Inga ännu.</span>'}</div>
+<h3>Aktuatorer (utgångar)</h3><div class="chips">${n.outs.map(x=>`<span class="chip ao" data-o3="${esc(x)}"><i></i>${esc(x)}</span>`).join('')||'<span class="lh">Inga ännu.</span>'}</div>
+<p class="warn" id="s3miss"></p><p id="s3cnt"></p><div class="row2"><button data-act3="clear">Ta bort alla lådor</button></div>`;live3()}
+function live3(){if(view!='d3')return;insp.querySelectorAll('[data-b3],[data-s3]').forEach(e=>e.classList.toggle('on',!!S3.m.get(e.dataset.b3||e.dataset.s3)));insp.querySelectorAll('[data-o3]').forEach(e=>e.classList.toggle('on',outVal(e.dataset.o3)));
+const c=$('#s3cnt');if(c)c.textContent=`Lådor på banden: ${sc.boxes.length} · Har åkt av bandet: ${sc.out} · Utskjutna: ${sc.pushed}`;
+const m=$('#s3miss');if(m){const n=names3(),p=progNames(),mi=n.ins.filter(x=>!p.ins.has(x)),mo=n.outs.filter(x=>!p.outs.has(x)),k=mi.join()+'|'+mo.join();if(m.dataset.k!==k){m.dataset.k=k;m.textContent=(mi.length||mo.length)?`${S3.ctrl=='ld'?'Ladder':'FBD'}-programmet använder inte ${[...mi,...mo].join(', ')}. Ge kontakter, spolar eller block samma namn för att koppla ihop dem.`:''}}}
+insp.addEventListener('pointerdown',e=>{if(view!='d3')return;const t=e.target.closest('[data-b3]');if(!t)return;const b=sc.buttons.find(b=>b.name==t.dataset.b3);if(b){pressC=cycles;press3(b,true);const u=()=>{removeEventListener('pointerup',u);relLater(()=>press3(b,false))};addEventListener('pointerup',u)}});
+$('#s3build').onclick=()=>{scText=$('#s3txt').value;buildScene();panel3();msg(sc.err.length?'Scenen byggdes, men några rader kunde inte tolkas. Se listan under textrutan.':`Scenen är byggd: ${sc.belts.length} band, ${sc.sensors.length} sensorer, ${sc.buttons.length} knappar.`)};
+/* 3D examples */
+const SEX=[
+{name:'Station med sensor och timer',info:'Tryck Start på panelen. Bandet går tills en låda bryter sensorn S1, står still i 3 sekunder (bearbetning) och går sedan vidare. Stopp är brytande (NC), därför läses den med en slutande kontakt.',
+scene:`# Ett band med en station
+knapp Start
+knapp Stopp nc
+lampa Kör färg grön
+band B1 längd 8 motor Band
+matare M1 på B1 var 3
+sensor S1 på B1 vid 5`,
+ld:{rungs:[{c:'Start/stopp med självhållning. Stopp är NC: 1 i vila',s:[BRr([C('NO','Start')],[C('NO','Kör')]),C('NO','Stopp')],o:[C('COIL','Kör')]},{c:'Bearbetningstid när lådan står vid S1',s:[C('NO','S1')],o:[{k:'TON',name:'T1',pt:3000}]},{c:'Bandet går om ingen låda väntar vid S1, eller när tiden är ute',s:[C('NO','Kör'),BRr([C('NC','S1')],[C('NO','T1.Q')])],o:[C('COIL','Band')]}],io:{}}},
+{name:'Räkna lådor och skjut ut var tredje',info:'Tryck Start. CTU räknar lådor vid S1. Varje tredje låda sätter Skjut, skjutaren knuffar av lådan och T1 återställer efter 0,7 sekunder.',
+scene:`# Räkna och sortera ut
+knapp Start
+knapp Stopp nc
+lampa Kör färg grön
+band B1 längd 9 motor Band
+matare M1 på B1 var 2.5
+sensor S1 på B1 vid 6
+skjutare Skjut på B1 vid 6`,
+ld:{rungs:[{c:'Start/stopp med självhållning',s:[BRr([C('NO','Start')],[C('NO','Kör')]),C('NO','Stopp')],o:[C('COIL','Kör')]},{c:'Bandet går när systemet är igång',s:[C('NO','Kör')],o:[C('COIL','Band')]},{c:'Räkna lådor, nollställ när skjutaren går',s:[C('P','S1')],o:[{k:'CTU',name:'C1',pv:3,r:'Skjut'}]},{c:'Tredje lådan: skjut ut',s:[C('NO','C1.Q')],o:[C('SET','Skjut')]},{c:'Skjutaren är ute i 0,7 s',s:[C('NO','Skjut')],o:[{k:'TON',name:'T1',pt:700}]},{c:'Dra tillbaka skjutaren',s:[C('NO','T1.Q')],o:[C('RST','Skjut')]}],io:{}}},
+{name:'Två band och en stoppare',info:'Tryck Start. Stopparen ST1 håller lådorna vid slutet av B1. Den släpper en låda och väntar sedan tills lådan har passerat S2 på B2 innan nästa får gå. Minnet Upptagen sätts och återställs med flankkontakter.',
+scene:`# Släpp en låda i taget
+knapp Start
+knapp Stopp nc
+band B1 längd 6 motor Band1
+band B2 längd 6 motor Band2
+matare M1 på B1 var 1.5
+sensor S1 på B1 vid 5.2
+stopp ST1 på B1 vid 5.6
+sensor S2 på B2 vid 3`,
+ld:{rungs:[{c:'Start/stopp med självhållning',s:[BRr([C('NO','Start')],[C('NO','Kör')]),C('NO','Stopp')],o:[C('COIL','Kör')]},{c:'Båda banden går när systemet är igång',s:[C('NO','Kör')],o:[C('COIL','Band1'),C('COIL','Band2')]},{c:'Stopparen är uppe, utom när en låda väntar vid S1 och B2 är ledigt',s:[C('NO','S1'),C('NC','Upptagen')],o:[C('NCOIL','ST1')]},{c:'Lådan har släppts: B2 är upptaget',s:[C('N','S1')],o:[C('SET','Upptagen')]},{c:'Lådan har passerat S2: B2 är ledigt igen',s:[C('N','S2')],o:[C('RST','Upptagen')]}],io:{}}},
+{name:'Tom scen',info:'Skriv din egen scen i rutan till vänster och tryck Bygg scenen.',scene:`# Skriv en del per rad, till exempel:
+# band B1 längd 6 motor Band
+`,ld:null}];
+function loadEx3(i){const e=SEX[i];scText=e.scene;$('#s3txt').value=scText;if(e.ld){hist.push(lastSnap);load({ld:e.ld});lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(err){}S3.ctrl='ld';try{localStorage.setItem(K+'-ctrl','ld')}catch(err){}}buildScene();panel3();msg(e.info+(e.ld?' Ladder-programmet har bytts ut (Ångra tar tillbaka det).':''))}
+/* ===== sparade program ===== */
+const SV={items:[],col:null};
+const svId=n=>{let h=5381;for(const ch of n)h=(h*33+ch.codePointAt(0))>>>0;return'p_'+(n.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'prog')+'_'+h.toString(36)};
+function svLocal(){try{return JSON.parse(localStorage.getItem(K+'-saved')||'{}')||{}}catch(e){return{}}}
+function svFromLocal(){SV.items=Object.entries(svLocal()).map(([id,v])=>({id,...v}));svOpts()}
+function svOpts(){const it=[...SV.items].filter(x=>x&&x.name).sort((a,c)=>String(a.name).localeCompare(String(c.name),'sv'));
+$('#svd').innerHTML='<option value="">Sparade…</option><option value="__save">Spara nuvarande som…</option>'+(it.length?'<optgroup label="Mina program">'+it.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')+'</optgroup><option value="__manage">Hantera sparade…</option>':'')}
+async function svPut(item){const{id,...body}=item;if(SV.col){await SV.col.doc(id).set(body);return}const o=svLocal();o[id]=body;localStorage.setItem(K+'-saved',JSON.stringify(o));svFromLocal()}
+async function svDel(id){if(SV.col){await SV.col.doc(id).delete();return}const o=svLocal();delete o[id];localStorage.setItem(K+'-saved',JSON.stringify(o));svFromLocal()}
+function svOpen(id){const x=SV.items.find(i=>i.id==id);if(!x)return;try{const prev=lastSnap;load(x.data);hist.push(prev);lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(e){}
+if(typeof x.scene=='string'){scText=x.scene;$('#s3txt').value=scText;buildScene()}if(x.ctrl=='ld'||x.ctrl=='fbd')S3.ctrl=x.ctrl;
+setView(['ld','fbd','d3'].includes(x.view)?x.view:view);msg(`Öppnade "${x.name}". Ångra tar tillbaka det du hade innan.`)}catch(e){msg('Det sparade programmet kunde inte läsas in.')}}
+const ovl2=$('#ovl2'),d2=$('#d2');const close2=()=>{ovl2.classList.remove('open');d2.dataset.v=''};
+function svSaveDlg(){d2.innerHTML=`<h3>Spara program</h3><p>Sparar Ladder- och FBD-programmet, 3D-scenen och vilken flik du står på. ${SV.col?'Programmen sparas på ditt konto och följer med till andra enheter.':'Programmen sparas i den här webbläsaren.'}</p><label class="fl">Namn<input id="svn" maxlength="60" autocomplete="off"></label><p class="warn" id="svw"></p><div class="row"><button id="svok" class="pri">Spara</button><button data-close="1">Avbryt</button></div>`;
+const inp=$('#svn'),chk=()=>{const n=inp.value.trim(),ex=SV.items.some(i=>i.name==n);$('#svw').textContent=ex?'Det finns redan ett program med det namnet. Det skrivs över.':'';$('#svok').textContent=ex?'Skriv över':'Spara';$('#svok').disabled=!n};
+inp.value=view=='ld'?'Mitt ladder-program':view=='fbd'?'Mitt FBD-program':'Min 3D-scen';chk();inp.oninput=chk;inp.onkeydown=e=>{if(e.key=='Enter')$('#svok').click()};
+$('#svok').onclick=async()=>{const n=inp.value.trim();if(!n)return;$('#svok').disabled=true;try{await svPut({id:svId(n),name:n,at:new Date().toISOString(),data:snap(),scene:scText,ctrl:S3.ctrl,view});close2();msg(`Sparat som "${n}".`)}catch(e){$('#svw').textContent=e&&e.code=='quota_exceeded'?'Det får inte plats fler sparade program. Ta bort något först.':'Det gick inte att spara. Försök igen.';$('#svok').disabled=false}};
+ovl2.classList.add('open');inp.focus();inp.select()}
+function svManageDlg(){const it=[...SV.items].sort((a,c)=>String(a.name).localeCompare(String(c.name),'sv'));
+d2.innerHTML=`<h3>Sparade program</h3><div class="svl">${it.map(x=>`<div class="svr"><div><b>${esc(x.name)}</b><small>${x.at?esc(new Date(x.at).toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'})):''}</small></div><button data-open="${esc(x.id)}">Öppna</button><button class="dz" data-del="${esc(x.id)}">Ta bort</button></div>`).join('')||'<p>Inga sparade program ännu.</p>'}</div><div class="row"><button data-close="1">Stäng</button></div>`;ovl2.classList.add('open')}
+d2.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.close)return close2();
+if(t.dataset.open){close2();svOpen(t.dataset.open)}
+if(t.dataset.del){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Säker? Klicka igen';return}t.disabled=true;try{await svDel(t.dataset.del);setTimeout(svManageDlg,150)}catch(err){t.textContent='Gick inte'}}});
+ovl2.addEventListener('click',e=>{if(e.target===ovl2)close2()});addEventListener('keydown',e=>{if(e.key=='Escape'&&msel.size){msel.clear();panel();req()}if(e.key=='Escape'){close2();if(act){act=null;msg('Kopplingen avbröts.');req()}}});
+$('#svd').onchange=e=>{const v=e.target.value;e.target.value='';if(v=='__save')svSaveDlg();else if(v=='__manage')svManageDlg();else if(v)svOpen(v)};
+async function svInit(){svFromLocal();try{await svInit2()}finally{dbReadyRes(SV.db||null)}}
+async function svInit2(){try{if(!window.claude||!window.claude.use)return;const [db,us]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);SV.db=db||null;const uid=us&&await us.id();SV.uid=uid||null;if(!db||!uid)return;
+const col=db.collection('data/users/'+uid);SV.col=col;const local=svLocal(),keys=Object.keys(local);
+col.onSnapshot(s=>{SV.items=s.docs.map(d=>({id:d.id,...d.data()}));svOpts()},()=>{SV.col=null;svFromLocal()});
+if(keys.length){let ok=true;for(const k of keys){try{await col.doc(k).set(local[k])}catch(err){ok=false}}if(ok)try{localStorage.removeItem(K+'-saved')}catch(err){}}}catch(e){SV.col=null;svFromLocal()}}
+/* ===== zoom och Factory I/O-läge ===== */
+let Zf=1,Zl=1,fio=false;try{Zf=+localStorage.getItem(K+'-zf')||1;Zl=+localStorage.getItem(K+'-zl')||1;fio=localStorage.getItem(K+'-fio')=='1'}catch(e){}
+const zget=()=>view=='ld'?Zl:Zf;
+let WW=2400,WH=1600;
+function growWorld(){let mx=0,my=0;blocks.forEach(b=>{const g=geo(b);mx=Math.max(mx,b.x+g.w);my=Math.max(my,b.y+g.h)});const nw=Math.max(2400,mx+1200,(cv.scrollLeft+cv.clientWidth)/Zf+800),nh=Math.max(1600,my+900,(cv.scrollTop+cv.clientHeight)/Zf+600);if(nw>WW||nh>WH){WW=Math.ceil(Math.max(WW,nw)/400)*400;WH=Math.ceil(Math.max(WH,nh)/400)*400;applyZf()}}
+function shiftWorld(sx,sy){blocks.forEach(b=>{b.x+=sx;b.y+=sy});WW+=sx;WH+=sy;applyZf();cv.scrollLeft+=sx*Zf;cv.scrollTop+=sy*Zf;req()}
+function applyZf(){svg.setAttribute('viewBox',`0 0 ${WW} ${WH}`);svg.style.width=WW*Zf+'px';svg.style.height=WH*Zf+'px';svg.style.backgroundSize=`${20*Zf}px ${20*Zf}px`}
+function zlabel(){$('#zv').textContent=Math.round(zget()*100)+' %'}
+function setZoom(z,cx,cy){if(view=='d3')return;z=Math.min(2.5,Math.max(.2,Math.round(z*100)/100));const box=view=='ld'?lcv:cv,old=zget();if(z==old){zlabel();return}
+const r=box.getBoundingClientRect();if(cx==null){cx=r.left+box.clientWidth/2;cy=r.top+box.clientHeight/2}
+const ox=(box.scrollLeft+cx-r.left)/old,oy=(box.scrollTop+cy-r.top)/old;
+if(view=='ld'){Zl=z;renderLd()}else{Zf=z;applyZf();growWorld()}
+box.scrollLeft=ox*z-(cx-r.left);box.scrollTop=oy*z-(cy-r.top);zlabel();try{localStorage.setItem(K+'-zf',Zf);localStorage.setItem(K+'-zl',Zl)}catch(e){}}
+function fitZoom(){if(view=='ld'){setZoom(1);return}if(!blocks.length){setZoom(1);return}
+let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;blocks.forEach(b=>{const g=geo(b);x0=Math.min(x0,b.x-30);y0=Math.min(y0,b.y-30);x1=Math.max(x1,b.x+g.w+50);y1=Math.max(y1,b.y+g.h+20)});
+const z=Math.min(1.5,Math.max(.3,Math.min(cv.clientWidth/(x1-x0),cv.clientHeight/(y1-y0))));Zf=Math.round(z*100)/100;applyZf();cv.scrollLeft=x0*Zf;cv.scrollTop=y0*Zf;zlabel();try{localStorage.setItem(K+'-zf',Zf)}catch(e){}}
+cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey||view!='fbd')return;if(cv.scrollTop<=0&&e.deltaY<0&&!e.shiftKey){shiftWorld(0,400);commit()}if(cv.scrollLeft<=0&&(e.deltaX<0||(e.shiftKey&&e.deltaY<0))){shiftWorld(400,0);commit()}},{passive:true});
+cv.addEventListener('scroll',()=>{if(view=='fbd')growWorld()},{passive:true});
+[cv,lcv].forEach(box=>box.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZoom(zget()*(e.deltaY<0?1.1:1/1.1),e.clientX,e.clientY)},{passive:false}));
+addEventListener('keydown',e=>{if(view=='d3'||!(e.ctrlKey||e.metaKey)||e.target.closest('input,textarea,select'))return;if(e.key=='+'||e.key=='='){e.preventDefault();setZoom(zget()*1.2)}else if(e.key=='-'){e.preventDefault();setZoom(zget()/1.2)}else if(e.key=='0'){e.preventDefault();setZoom(1)}});
+$('#zin').onclick=()=>setZoom(zget()*1.2);$('#zout').onclick=()=>setZoom(zget()/1.2);$('#zv').onclick=()=>setZoom(1);$('#zfit').onclick=fitZoom;
+function loopWires(){const o=new Map(order().map((b,i)=>[b.id,i]));return new Set(wires.filter(w=>o.get(w.tb)<=o.get(w.fb)))}
+function setFio(on,quiet){fio=on;$('#fio').setAttribute('aria-pressed',on);try{localStorage.setItem(K+'-fio',on?'1':'0')}catch(e){}
+if(!quiet)msg(on?'Factory I/O-läge: ledningar som går bakåt och skapar en återkoppling blir röda, eftersom Control I/O inte tillåter dem. Använd ett RS-block som minne i stället.':'Factory I/O-läget är av. Återkopplingar markeras inte längre.');req()}
+$('#fio').onclick=()=>setFio(!fio);
+/* ===== dela via länk ===== */
+const SHARE_URL='https://claude.ai/artifact/McmeMmbGRtyyqeRnj9atxx';let dbReadyRes;const dbReady=new Promise(r=>dbReadyRes=r);
+const rid=()=>{const c='abcdefghijkmnpqrstuvwxyz23456789';let s='';const a=new Uint32Array(10);crypto.getRandomValues(a);a.forEach(x=>s+=c[x%c.length]);return s};
+$('#shr').onclick=async()=>{const db=await Promise.race([dbReady,new Promise(r=>setTimeout(()=>r(null),3000))]);
+const fallback=why=>open('Dela programmet',why+' Du kan i stället kopiera texten nedan och skicka den. Mottagaren klistrar in den under Spara/ladda och trycker Läs in.',JSON.stringify(JSON.parse(snap()),null,1),false);
+if(!db)return fallback('Delade länkar kräver att du är inloggad på Claude.');
+const id=rid();try{await db.doc('shared/'+id).set({at:new Date().toISOString(),data:JSON.stringify({v:view,d:JSON.parse(snap()),s:scText,c:S3.ctrl})})}catch(e){return fallback('Det gick inte att spara en delad kopia här.')}
+const url=SHARE_URL+'#p-'+id;let copied=false;try{await navigator.clipboard.writeText(url);copied=true}catch(e){}
+open('Dela programmet med en länk',(copied?'Länken är kopierad. ':'')+'Den som öppnar länken får en kopia av programmet inläst direkt, med Ladder, FBD, 3D-scenen och fliken du står på. Ändringar du gör efteråt kommer inte med, gör en ny länk då. Mottagaren behöver vara inloggad på Claude för att länken ska fungera.',url,false)};
+async function loadFromHash(){const h=location.hash||'';{const vm={'#ladder':'ld','#fbd':'fbd','#3d':'d3'}[h];if(vm){setView(vm);return true}}
+const m=h.match(/^#p-([a-z0-9]{6,20})$/);if(!m)return false;msg('Öppnar det delade programmet…');const db=await dbReady;
+if(!db){msg('Det här är en länk till ett delat program. Logga in på Claude (det är gratis) och öppna länken igen för att se programmet.');return false}
+try{const d=await db.doc('shared/'+m[1]).get();if(!d.exists){msg('Det delade programmet hittades inte. Kontrollera att hela länken kom med.');return false}
+const o=JSON.parse(d.data().data);const prev=lastSnap;load(o.d);hist.push(prev);lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(e){}
+if(typeof o.s=='string'){scText=o.s;$('#s3txt').value=scText;buildScene()}if(o.c=='ld'||o.c=='fbd')S3.ctrl=o.c;setView(['ld','fbd','d3'].includes(o.v)?o.v:view);
+msg('Ett delat program är öppnat. Ångra (Ctrl+Z) tar tillbaka det du hade innan.');return true}catch(e){msg('Det delade programmet kunde inte läsas.');return false}}
+addEventListener('hashchange',loadFromHash);
+/* ===== mellanslag, ägare och guide ===== */
+let spaceDown=false,spaceUsed=false,panSwallow=false,isOwnerV=false;
+addEventListener('keyup',e=>{if(e.key==' '&&spaceDown){e.preventDefault();spaceDown=false;document.body.classList.remove('spc');if(!spaceUsed)setRun(!run)}});
+addEventListener('blur',()=>{spaceDown=false;document.body.classList.remove('spc')});
+lcv.addEventListener('pointerdown',e=>{if(!spaceDown)return;e.preventDefault();e.stopPropagation();spaceUsed=true;panSwallow=true;const sx=e.clientX,sy=e.clientY,sl=lcv.scrollLeft,st=lcv.scrollTop;
+const mv=ev=>{lcv.scrollLeft=sl-(ev.clientX-sx);lcv.scrollTop=st-(ev.clientY-sy)},upf=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',upf);setTimeout(()=>panSwallow=false,0)};addEventListener('pointermove',mv);addEventListener('pointerup',upf)},true);
+function applyOwner(){document.body.dataset.owner=isOwnerV?'1':'0';if(!isOwnerV&&view=='d3')setView('ld');else if(isOwnerV&&typeof sv!='undefined'&&sv=='d3'&&view!='d3')setView('d3')}
+async function ownerInit(){try{if(window.claude&&window.claude.use){const u=await window.claude.use('user');isOwnerV=!!(u&&await u.isOwner())}}catch(e){isOwnerV=false}applyOwner()}
+function showGuide(){d2.innerHTML=`<h3>Så använder du Stumpes PLC</h3><div class="gd">
+<p><b>Två språk.</b> Välj <b>Ladder</b> eller <b>FBD</b> uppe till vänster. Programmet körs hela tiden, och <b>Stoppa</b>/<b>Kör</b> styr det.</p>
+<p><b>Lägg till block.</b> Klicka på ett block i listan till vänster. Det hamnar mitt i bilden.</p>
+<p><b>Koppla ihop (FBD).</b> Dra från en utgång på blockets högra kant till en ingång på ett annat blocks vänstra kant. Eller håll <kbd>Ctrl</kbd> och klicka på ett block, och klicka sedan på blocket du vill koppla till.</p>
+<p><b>Ladder.</b> Klicka på ett <b>+</b> på en ledning för att välja plats, och klicka sedan på en kontakt eller spole i listan. Klicka på en del för att ge den ett namn.</p>
+<p><b>Testa programmet.</b> Klicka på de gröna sensorerna för att slå på och av ingångarna. Röda aktuatorer lyser när utgången är 1. Gul text betyder 1, vit betyder 0.</p>
+<p><b>Flytta och markera.</b> Dra i ett block för att flytta det. Dra en ruta på en tom yta för att markera flera. <kbd>Delete</kbd> tar bort, <kbd>Ctrl</kbd>+<kbd>Z</kbd> ångrar, och en dubbelklickning på en ingång negerar den.</p>
+<p><b>Flytta och zooma vyn.</b> Håll <kbd>mellanslag</kbd> och dra, eller håll högerklick och dra. Zooma med <kbd>Ctrl</kbd> + scroll eller knapparna − och +.</p>
+<p><b>Spara.</b> Är du inloggad på Claude sparar du under <b>Sparade…</b>, annars via <b>Spara/ladda</b>.</p></div>
+<div class="row"><button class="pri" data-close="1">Kom igång</button></div>`;ovl2.classList.add('open');try{localStorage.setItem(K+'-guide','1')}catch(e){}}
+$('#hlp').onclick=showGuide;
+/* start */
+try{fstyle=localStorage.getItem(K+'-style')||'course'}catch(e){}$('#fst').value=fstyle;buildPal();
+$('#fst').onchange=e=>{fstyle=e.target.value;try{localStorage.setItem(K+'-style',fstyle)}catch(err){}buildPal();req();msg(fstyle=='course'?'Kursstil: grå block med namn som AND2, OR2, RTRIG och RS med SET och RESET1.':'Symbolstil: grindar ritas med & och ≥1 enligt IEC 60617.')};
+try{const s=localStorage.getItem(K);if(s)load(s)}catch(e){}
+if(!blocks.length)load(EX[0].d);if(!ld.rungs.length)load({ld:LEX[0].d});
+let sv='ld';try{sv=localStorage.getItem(K+'-view')||'ld';scText=localStorage.getItem(K+'-scene')??SEX[0].scene;S3.ctrl=localStorage.getItem(K+'-ctrl')=='fbd'?'fbd':'ld';S3.on=localStorage.getItem(K+'-s3on')=='1'||sv=='d3'}catch(e){scText=SEX[0].scene}
+$('#s3txt').value=scText;buildScene();
+applyZf();growWorld();setFio(fio,true);lastSnap=snap();setRun(true);setView(['fbd','ld','d3'].includes(sv)?sv:'ld');svInit();ownerInit();loadFromHash();try{if(!localStorage.getItem(K+'-guide'))setTimeout(showGuide,400)}catch(e){setTimeout(showGuide,400)}
+}
+</script></body></html>
