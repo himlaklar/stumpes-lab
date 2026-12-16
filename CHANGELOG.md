@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.3.0 – 2026-12-16
+- Ny knapp **Snygga till** i FBD. Den ordnar blocken i kolumner från vänster till höger efter hur signalen går, med jämna mellanrum och så raka ledningar som möjligt.
+- Först visas en förhandsvisning med de gamla platserna streckade. **Visa före** jämför, **Använd** (eller Enter) flyttar blocken och **Avbryt** (eller Esc) låter allt vara.
+- Är flera block markerade ordnas bara de. Anteckningar följer med blocket de är kopplade till. Ångra fungerar som vanligt.
+
 ### 1.2.0 – 2026-12-16
 - Shift-klick på ett block i FBD markerar alla dess kopplingar med ett blått sken. Själva ledningen behåller sin färg, så att man fortfarande ser om den är 0 eller 1. Shift-klicka på fler block för att markera deras kopplingar också. Klick utan Shift eller Esc släcker markeringen.
 
