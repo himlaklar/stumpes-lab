@@ -4,6 +4,12 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.7.0 – 2026-12-16
+- **Enklare verktygsfält på en rad.** Kör, Ett varv, Nollställ och cykeltid ligger kvar framme. Resten är samlat i menyerna **Arkiv** (exempel, sparade program, spara/ladda, dela länk, ST-kod, rensa), **Visa** (blockstil, adresser, Factory I/O-läge, språk) och **Verktyg** (I/O-lista, gruppera, snygga till).
+- **?-menyn** uppe till höger samlar Kom igång-guiden, **Hjälp om ett block eller en knapp**, **Kortkommandon** och **Skicka feedback**.
+  - Med Hjälp om ett block eller en knapp klickar man på ett block, en del i listan eller en knapp och får en förklaring.
+  - Skicka feedback ersätter de två knapparna Rapportera bugg och Önskemål.
+
 ### 1.6.0 – 2026-12-16
 - **Grupper**: markera flera block och klicka på **Gruppera** (Ctrl+G). Du får namnge gruppen direkt, och den visas med en ram och en etikett överst.
 - Dra i etiketten för att flytta hela gruppen. Klicka på etiketten för att byta namn.
