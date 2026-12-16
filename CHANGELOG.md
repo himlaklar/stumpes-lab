@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.6.0 – 2026-12-16
+- **Grupper**: markera flera block och klicka på **Gruppera** (Ctrl+G). Du får namnge gruppen direkt, och den visas med en ram och en etikett överst.
+- Dra i etiketten för att flytta hela gruppen. Klicka på etiketten för att byta namn.
+- **Avgruppera** (samma knapp, eller Ctrl+Shift+G) löser upp gruppen, och blocken ligger kvar. Grupper sparas med programmet och fungerar med Ångra.
+
 ### 1.5.0 – 2026-12-16
 - **I/O-lista**: en tabell över alla ingångar och utgångar i FBD med adress (X0, Y0, AI0), symbol, typ, kontakttyp, kommentar och aktuellt värde. Där kan man byta symbolnamn och skriva kommentarer, och Visa hoppar till blocket. Den ersätter I/O-översikten i sidopanelen.
 - Varje sensor och aktuator har nu en fast **adress** och en **symbol** som man väljer själv. Knappen **Adresser**, eller rutan i I/O-listan, växlar mellan att visa adresser och symboler på blocken.
