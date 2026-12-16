@@ -4,11 +4,6 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
-### 1.9.0 – 2026-12-16
-- **Bygg 3D-scenen från I/O-listan med Claude.** I 3D-vyn finns knappen **✦ Bygg från I/O-listan**. Claude läser adresserna, symbolerna och kommentarerna och en valfri beskrivning av anläggningen, och bygger sedan ett utkast som visas direkt i scenen.
-- Under tiden visar sidopanelen Claudes **antaganden**, vilka signaler som **inte kom med** och **frågor** om sådant som är oklart. Svara och bygg om tills det stämmer, och skriv själv vad du vill ändra. Rader som inte gick att tolka skickas automatiskt tillbaka till Claude.
-- Scenen kopplas till FBD-programmet. Funktionen kräver inloggning på Claude.
-
 ### 1.8.0 – 2026-12-16
 - **Markera med ruta lägger till.** Varje ny ruta lägger till fler block i markeringen, i stället för att ersätta den. Ett klick på en tom yta avmarkerar.
 - **Stödlinjer när man drar.** Block flyttas i steg om 5 och fäster mot andra block. Rosa linjer visar när kanter eller mitten ligger i linje med ett annat block. En rosa markering visar när en ledning blir helt rak. Avståndsmärken (till exempel 44 | 44) visar när blocket ligger mitt emellan två andra. Det fungerar både för enskilda block och för markerade grupper.
