@@ -8,7 +8,7 @@ Varje del körs som en artifact i Claude. Det här repot håller ordning på dem
 
 | Del | Öppna | Kod | Version |
 |---|---|---|---|
-| PLC-simulator (Ladder, funktionsblock och 3D) | [Öppna i Claude](https://claude.ai/artifact/McmeMmbGRtyyqeRnj9atxx) | [kursdelar/plc-simulator](kursdelar/plc-simulator/) | 1.3.0 |
+| PLC-simulator (Ladder, funktionsblock och 3D) | [Öppna i Claude](https://claude.ai/artifact/McmeMmbGRtyyqeRnj9atxx) | [kursdelar/plc-simulator](kursdelar/plc-simulator/) | 1.4.0 |
 
 ## Hitta ett fel eller vill du ha något nytt?
 

@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.4.0 – 2026-12-16
+- **Snygga till** utgår nu från hur du har placerat blocken i stället för att bygga om allt. Sensorer och aktuatorer tvingas inte längre till vänster och höger.
+- Block som står ungefär ovanför varandra rättas upp i samma kolumn, och ordningen och avstånden du har valt behålls.
+- Ledningar som nästan är raka blir helt raka, och block som ligger för tätt eller överlappar flyttas isär. Stora mellanrum trycks inte ihop.
+
 ### 1.3.0 – 2026-12-16
 - Ny knapp **Snygga till** i FBD. Den ordnar blocken i kolumner från vänster till höger efter hur signalen går, med jämna mellanrum och så raka ledningar som möjligt.
 - Först visas en förhandsvisning med de gamla platserna streckade. **Visa före** jämför, **Använd** (eller Enter) flyttar blocken och **Avbryt** (eller Esc) låter allt vara.
