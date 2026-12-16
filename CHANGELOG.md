@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.5.0 – 2026-12-16
+- **I/O-lista**: en tabell över alla ingångar och utgångar i FBD med adress (X0, Y0, AI0), symbol, typ, kontakttyp, kommentar och aktuellt värde. Där kan man byta symbolnamn och skriva kommentarer, och Visa hoppar till blocket. Den ersätter I/O-översikten i sidopanelen.
+- Varje sensor och aktuator har nu en fast **adress** och en **symbol** som man väljer själv. Knappen **Adresser**, eller rutan i I/O-listan, växlar mellan att visa adresser och symboler på blocken.
+- Kortare instruktioner. Långa förklaringar i meddelanderaden och sidopanelen visar bara första meningen, och resten finns bakom en **?**-knapp som öppnar en ruta med hela förklaringen.
+
 ### 1.4.0 – 2026-12-16
 - **Snygga till** utgår nu från hur du har placerat blocken i stället för att bygga om allt. Sensorer och aktuatorer tvingas inte längre till vänster och höger.
 - Block som står ungefär ovanför varandra rättas upp i samma kolumn, och ordningen och avstånden du har valt behålls.
