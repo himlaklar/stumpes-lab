@@ -4,6 +4,10 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.8.1 – 2026-12-16
+- Rättat: en brytare i FBD som styrs av en knapp med samma namn i 3D-scenen slog om signalen men reglaget stod kvar på *från*. Nu visar reglaget scenknappens läge.
+- Om ingången styrs av en sensor i 3D-scenen förklarar ett meddelande varför klicket inte gör något, och hur man stänger av kopplingen.
+
 ### 1.8.0 – 2026-12-16
 - **Markera med ruta lägger till.** Varje ny ruta lägger till fler block i markeringen, i stället för att ersätta den. Ett klick på en tom yta avmarkerar.
 - **Stödlinjer när man drar.** Block flyttas i steg om 5 och fäster mot andra block. Rosa linjer visar när kanter eller mitten ligger i linje med ett annat block. En rosa markering visar när en ledning blir helt rak. Avståndsmärken (till exempel 44 | 44) visar när blocket ligger mitt emellan två andra. Det fungerar både för enskilda block och för markerade grupper.
