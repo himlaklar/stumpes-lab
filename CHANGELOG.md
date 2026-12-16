@@ -4,6 +4,9 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.9.0 – 2026-12-16
+- **3D-vyn är borttagen tills vidare.** Fliken finns inte längre, och ingen 3D-scen påverkar programmets ingångar. Koden ligger kvar avstängd, så att vyn kan tas tillbaka senare.
+
 ### 1.8.1 – 2026-12-16
 - Rättat: en brytare i FBD som styrs av en knapp med samma namn i 3D-scenen slog om signalen men reglaget stod kvar på *från*. Nu visar reglaget scenknappens läge.
 - Om ingången styrs av en sensor i 3D-scenen förklarar ett meddelande varför klicket inte gör något, och hur man stänger av kopplingen.
