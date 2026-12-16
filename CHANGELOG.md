@@ -4,6 +4,12 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.10.0 – 2026-12-16
+- **Kopiera mellan FBD och Ladder** (Verktyg → Kopiera till Ladder / Kopiera till FBD). Programmet i fliken du står i översätts till den andra fliken och ersätter det som fanns där. Ångra tar tillbaka det.
+  - FBD → Ladder: AND blir seriekopplade kontakter, OR parallellgrenar, negerade ingångar brytande kontakter, RTRIG/FTRIG flankkontakter (P/N), RS/SR sätt- och återställspolar i rätt ordning, timers och räknare boxar, och jämförelser jämförelsekontakter. Återkopplingar utan minne får hjälpminnen (M1, M2 …).
+  - Ladder → FBD: serie blir AND, parallellgrenar OR, brytande kontakter negerade ingångar, sätt/återställ blir RS-block som driver en utgång, och timers, räknare och jämförelser blir motsvarande block. Använd Snygga till för att ordna blocken efteråt.
+  - Det som inte går att översätta exakt listas efter kopieringen.
+
 ### 1.9.0 – 2026-12-16
 - **3D-vyn är borttagen tills vidare.** Fliken finns inte längre, och ingen 3D-scen påverkar programmets ingångar. Koden ligger kvar avstängd, så att vyn kan tas tillbaka senare.
 

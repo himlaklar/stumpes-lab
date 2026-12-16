@@ -84,6 +84,7 @@ body.hpick,body.hpick *{cursor:help!important}
 .fbg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fbg button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:84px;padding:14px;text-align:left;border-radius:10px}.fbg button:hover{border-color:var(--acc)}.fbg span{color:var(--mut);font-size:13px}
 .keys{border-collapse:collapse;font-size:14px}.keys td{padding:6px 10px;border-bottom:1px solid var(--line)}.keys td:first-child{white-space:nowrap}
 .sgw{fill:none;stroke:#e5399a;stroke-width:9;stroke-opacity:.35;stroke-linecap:round;pointer-events:none}.sg{stroke:#e5399a;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}.sgg{stroke:#e5399a;stroke-width:1.5;pointer-events:none;marker-start:none}.sgt{fill:#e5399a;pointer-events:none}.sgx{fill:#fff;font:600 10px "IBM Plex Mono",monospace;pointer-events:none}
+body:not([data-view="ld"]) .ldo{display:none!important}.ai3l{margin:4px 0 10px;padding-left:18px;font-size:14px}.ai3l li{margin:3px 0}
 .wire.sel .ln{stroke:var(--acc);stroke-width:4.5}
 .tmp{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
 .sw{cursor:pointer}.sw rect{fill:var(--off)}.sw.on rect{fill:var(--on)}.sw circle.k{fill:#fff}
@@ -171,8 +172,8 @@ body[data-view=d3] .zv,body:not([data-owner="1"]) .own,body:not([data-view=fbd])
 <button id="sav" class="mi">Spara/ladda</button><button id="shr" class="mi">Dela länk</button><button id="stc" class="mi">ST-kod</button><hr><button id="clr" class="mi danger">Rensa</button></div></div>
 <div class="mw"><button class="mb" data-menu="m-view" aria-haspopup="true" aria-expanded="false">Visa</button><div class="menu" id="m-view" role="menu">
 <label class="mi-s fb">Blockstil<select id="fst" class="fb" aria-label="Blockstil"><option value="course">Kursstil (AND2, OR2)</option><option value="iec">Symboler (&amp;, ≥1)</option></select></label><button id="adrv" class="mi fb tg" aria-pressed="false" title="Visa adresser (X0, Y0) i stället för symbolnamn på blocken">Adresser</button><button id="fio" class="mi fb tg" aria-pressed="false" title="Markera återkopplingar som inte går att bygga i Control I/O">Factory I/O-läge</button><hr class="fb"><button id="lng" class="mi">English</button></div></div>
-<div class="mw fb"><button class="mb" data-menu="m-tools" aria-haspopup="true" aria-expanded="false">Verktyg</button><div class="menu" id="m-tools" role="menu">
-<button id="miol" class="mi">I/O-lista</button><button id="grpb" class="mi" title="Gruppera markerade block (Ctrl+G)" disabled>Gruppera</button><button id="tidy" class="mi" title="Ordna blocken snyggt, med förhandsvisning först">Snygga till</button></div></div>
+<div class="mw"><button class="mb" data-menu="m-tools" aria-haspopup="true" aria-expanded="false">Verktyg</button><div class="menu" id="m-tools" role="menu">
+<button id="conv" class="mi"><span class="fb">Kopiera till Ladder</span><span class="ldo">Kopiera till FBD</span></button><hr><button id="miol" class="mi">I/O-lista</button><button id="grpb" class="mi fb" title="Gruppera markerade block (Ctrl+G)" disabled>Gruppera</button><button id="tidy" class="mi fb" title="Ordna blocken snyggt, med förhandsvisning först">Snygga till</button></div></div>
 <button id="undo" title="Ångra (Ctrl+Z)">Ångra</button><span id="fiow" class="fb fiow"></span><span class="sp"></span>
 <span class="zc zv" role="group" aria-label="Zoom"><button id="zout" aria-label="Zooma ut">−</button><button id="zv" title="Tillbaka till 100 %">100 %</button><button id="zin" aria-label="Zooma in">+</button><button id="zfit" class="fb" title="Visa hela programmet" aria-label="Anpassa">⤢</button></span><span class="stat"><span class="led"></span><span id="mode">RUN</span><span id="cn">0 varv</span></span>
 <div class="mw"><button class="mb qbtn" data-menu="m-help" aria-haspopup="true" aria-expanded="false" title="Hjälp" aria-label="Hjälp">?</button><div class="menu right" id="m-help" role="menu">
@@ -977,6 +978,97 @@ if(by){if(by.t=='a'){const v=by.v;G.push({k:'l',x1:Math.min(B.x0,by.o.x0)-12,y1:
 return{dx,dy,G}}
 function guideSvg(){if(!drag||drag.kind!='move'||!drag.G||!drag.G.length)return'';return drag.G.map(g=>{if(g.k=='w')return'';if(g.k=='l')return`<line class="sg" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/>`;
 const L=Math.round(Math.hypot(g.x2-g.x1,g.y2-g.y1)),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;return`<line class="sgg" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/><rect class="sgt" x="${mx-16}" y="${my-9}" width="32" height="18" rx="9"/><text class="sgx" x="${mx}" y="${my+4}" text-anchor="middle">${L}</text>`}).join('')}
+/* ===== översätt mellan FBD och Ladder ===== */
+const cleanN=n=>String(n||'').replace(/\./g,'_').trim();
+function fbdToLd(){const W=[],rungs=[],io={},used=new Set(),aux=new Map(),done=new Set();let ax=0;
+const B=blocks.filter(b=>b.t!='NOTE'),src=(b,k)=>{const w=wires.find(w=>w.tb==b.id&&w.tp==k);return w?{b:byId(w.fb),p:w.fp}:null};
+const nm=new Map(),shared=new Map();const vname=b=>{if(nm.has(b.id))return nm.get(b.id);const n=cleanN(b.name)||(b.t+'_'+b.id),key=(b.t=='IN'||b.t=='AIN')?b.t+':'+n:null;if(key&&shared.has(key)){nm.set(b.id,shared.get(key));return shared.get(key)}let m=n,i=2;while(used.has(m))m=n+'_'+i++;used.add(m);nm.set(b.id,m);if(key)shared.set(key,m);return m};
+B.filter(b=>b.t=='OUT').forEach(vname);B.filter(b=>b.t=='IN'||b.t=='AIN').forEach(vname);
+const auxName=()=>{let n;do n='M'+(++ax);while(used.has(n));used.add(n);return n};
+let pre=[];const visiting=new Set();
+function bx(b,p){/* bool-uttryck för utgång p på block b */
+switch(b.t){case'IN':{const n=vname(b);io[n]={mode:b.p.mode||'toggle',v:false};return{v:n}}
+case'OUT':return{v:vname(b)};case'RS':case'SR':return{v:vname(b)};
+case'TON':case'TOF':case'TP':case'CTU':case'CTD':return{v:vname(b)+'.Q'};
+case'GT':case'GE':case'LT':case'EQ':return{cmp:{a:nx(src(b,0)),op:{GT:'>',GE:'>=',LT:'<',EQ:'='}[b.t],b:nx(src(b,1))}};}
+if(aux.has(b.id))return{v:aux.get(b.id)};
+if(visiting.has(b.id)){const n=auxName();aux.set(b.id,n);return{v:n}}
+visiting.add(b.id);const inp=k=>{const s=src(b,k);let e=s?bx(s.b,s.p):{c:false};if(b.neg&&b.neg[k])e={not:e};return e};let e;
+switch(b.t){case'AND':e={and:ins(b).map((_,k)=>inp(k))};break;case'OR':e={or:ins(b).map((_,k)=>inp(k))};break;
+case'NOT':e={not:inp(0)};break;
+case'XOR':{const a=ins(b).map((_,k)=>inp(k));e=a.reduce((x,y)=>({or:[{and:[x,{not:y}]},{and:[{not:x},y]}]}));break}
+case'R_TRIG':case'F_TRIG':{let i=inp(0);if(!i.v||i.not){const n=auxName();pre.push({c:'Hjälpminne för flank',s:toS(i),o:[{k:'COIL',v:n}]});i={v:n}}e={edge:b.t=='R_TRIG'?'P':'N',v:i.v};break}
+default:W.push(`${D[b.t].l} (${b.t}) gick inte att översätta till en kontakt.`);e={c:false}}
+visiting.delete(b.id);if(aux.has(b.id)){const n=aux.get(b.id);pre.push({c:'Hjälpminne för återkoppling',s:toS(e),o:[{k:'COIL',v:n}]});return{v:n}}return e}
+function nx(s){if(!s)return'0';const b=s.b;switch(b.t){case'CONST':return String(+b.p.v);case'AIN':{const n=vname(b);io[n]={mode:'toggle',v:+b.p.v};return n}
+case'TON':case'TOF':case'TP':case'CTU':case'CTD':return vname(b)+(s.p==1?(b.t.startsWith('CT')?'.CV':'.ET'):'.Q');
+case'ADD':case'SUB':case'MUL':case'DIV':{if(aux.has(b.id))return aux.get(b.id);const n=auxName();aux.set(b.id,n);pre.push({c:'Beräkning',s:[],o:[{k:'MATH',op:b.t,a:nx(src(b,0)),b:nx(src(b,1)),dst:n}]});return n}
+case'SEL':{const n=auxName();const g=src(b,0),G=g?bx(g.b,g.p):{c:false};pre.push({c:'Väljare: G = 0',s:toS({not:G}),o:[{k:'MATH',op:'MOVE',a:nx(src(b,1)),b:'0',dst:n}]},{c:'Väljare: G = 1',s:toS(G),o:[{k:'MATH',op:'MOVE',a:nx(src(b,2)),b:'0',dst:n}]});return n}}
+return'0'}
+function toS(e,neg){if(e.c!==undefined){const v=neg?!e.c:e.c;return v?[]:[{k:'NO',v:'FALSE'}]}
+if(e.edge){if(!neg)return[{k:e.edge,v:e.v}];const n=auxName();pre.push({c:'Hjälpminne för flank',s:[{k:e.edge,v:e.v}],o:[{k:'COIL',v:n}]});return[{k:'NC',v:n}]}
+if(e.v!==undefined)return[{k:neg?'NC':'NO',v:e.v}];
+if(e.not)return toS(e.not,!neg);
+if(e.cmp){const inv={'>':'<=','>=':'<','<':'>=','=':'<>'};return[{k:'CMP',a:e.cmp.a,op:neg?inv[e.cmp.op]:e.cmp.op,b:e.cmp.b}]}
+const L=e.and||e.or,isAnd=!!e.and;if(isAnd!==!!neg)return L.flatMap(x=>toS(x,neg));
+const P=L.map(x=>toS(x,neg));if(P.some(p=>!p.length))return[];return P.length==1?P[0]:[{k:'BR',paths:P}]}
+const push=(c,s,o)=>{rungs.push(...pre);pre=[];rungs.push({c,s,o})};
+const byPos=(a,b)=>a.y-b.y||a.x-b.x,cond=(b,k)=>{const x=src(b,k);let e=x?bx(x.b,x.p):{c:false};if(b.neg&&b.neg[k])e={not:e};return e};
+B.filter(b=>['R_TRIG','F_TRIG','TON','TOF','TP','CTU','CTD','RS','SR','OUT'].includes(b.t)).sort(byPos).forEach(b=>{const n=vname(b);
+if(b.t=='OUT'){const e=cond(b,0);push(b.p.cmt||'Utgång '+n,toS(e),[{k:'COIL',v:n}])}
+else if(b.t=='RS'||b.t=='SR'){const S=toS(cond(b,0)),R=toS(cond(b,1));const set=()=>push(`${n}: sätt`,S,[{k:'SET',v:n}]),rst=()=>push(`${n}: återställ`,R,[{k:'RST',v:n}]);if(b.t=='RS'){set();rst()}else{rst();set()}}
+else if(b.t=='TON'||b.t=='TOF'||b.t=='TP')push(`Timer ${n}`,toS(cond(b,0)),[{k:b.t,name:n,pt:+b.p.pt||0}]);
+else if(b.t=='CTU'||b.t=='CTD'){let r=cond(b,1);let rv;if(r.v&&!r.not)rv=r.v;else if(r.c===false)rv='';else{rv=auxName();push('Hjälpminne för '+(b.t=='CTU'?'nollställning':'laddning'),toS(r),[{k:'COIL',v:rv}])}
+push(`Räknare ${n}`,toS(cond(b,0)),[b.t=='CTU'?{k:'CTU',name:n,pv:+b.p.pv||0,r:rv}:{k:'CTD',name:n,pv:+b.p.pv||0,ld:rv}])}});
+B.filter(b=>b.t=='DISP').forEach(b=>W.push(`Visningsblocket ${b.name||''} finns inte i Ladder och kom inte med.`));
+if(pre.length){rungs.push(...pre);pre=[]}
+return{ld:{rungs,io},W}}
+function ldToFbd(){const W=[],NB=[],NW=[];let id=1;const mk=(t,p,name)=>{const b={id:id++,t,x:0,y:0,p:{...(D[t].p||{}),...(p||{})},name:name||'',neg:{}};NB.push(b);return b};
+const con=(r,b,k)=>{if(!r)return;NW.push({fb:r.b.id,fp:r.p,tb:b.id,tp:k});if(r.neg)b.neg[k]=true};
+const coil=new Map(),mem=new Map(),fb=new Map(),num=new Map(),inp=new Map(),rs=new Map();
+/* pass 1: producenter */
+ld.rungs.forEach(r=>r.o.forEach(o=>{if((o.k=='COIL'||o.k=='NCOIL')&&o.v&&!coil.has(o.v)&&!mem.has(o.v))coil.set(o.v,mk('OUT',{},o.v));
+if((o.k=='SET'||o.k=='RST')&&o.v&&!mem.has(o.v)){const R=mk('RS',{},'RS '+o.v),O=mk('OUT',{},o.v);mem.set(o.v,O);rs.set(o.v,R);NW.push({fb:R.id,fp:0,tb:O.id,tp:0});if(coil.has(o.v))W.push(`${o.v} används både som spole och som sätt/återställ. Sätt/återställ används.`)}
+if(['TON','TOF','TP','CTU','CTD'].includes(o.k)&&o.name&&!fb.has(o.name))fb.set(o.name,mk(o.k,o.k.startsWith('CT')?{pv:+o.pv||0}:{pt:+o.pt||0},o.name));
+if(o.k=='MATH'&&o.dst&&!num.has(o.dst)){if(o.op=='MOVE'){num.set(o.dst,{lazy:o.a})}else num.set(o.dst,{b:mk(o.op,{},o.dst),o})}}));
+const bsig=n=>{n=String(n||'').trim();if(/^TRUE$/i.test(n)){return{b:mk('NOT'),p:0}}if(!n||/^FALSE$/i.test(n))return null;
+if(n.includes('.')){const[a,m]=n.split('.'),f=fb.get(a);if(!f){W.push(`${n} hittades inte.`);return null}return{b:f,p:/^(ET|CV)$/i.test(m)?1:0}}
+if(mem.has(n))return{b:mem.get(n),p:0};if(coil.has(n))return{b:coil.get(n),p:0};
+if(!inp.has(n)){const m=(ld.io[n]&&ld.io[n].mode)||'toggle';inp.set(n,mk('IN',{mode:m,v:false},n))}return{b:inp.get(n),p:0}};
+const nsig=n=>{n=String(n??'').trim();if(/^-?\d+([.,]\d+)?$/.test(n))return{b:mk('CONST',{v:parseFloat(n.replace(',','.'))}),p:0};
+if(n.includes('.')){const[a]=n.split('.');if(fb.has(a))return bsig(n)}
+if(num.has(n)){const x=num.get(n);if(x.lazy!==undefined)return nsig(x.lazy);return{b:x.b,p:0}}
+if(!inp.has('#'+n))inp.set('#'+n,mk('AIN',{v:+((ld.io[n]||{}).v)||0},n));return{b:inp.get('#'+n),p:0}};
+const TRUE=()=>({b:mk('NOT'),p:0});
+const gate=(t,refs)=>{if(!refs.length)return TRUE();if(refs.length==1)return refs[0];const g=mk(t,{n:refs.length});refs.forEach((r,k)=>con(r,g,k));return{b:g,p:0}};
+function el(e){switch(e.k){case'NO':return bsig(e.v);case'NC':{const r=bsig(e.v);return r?{...r,neg:!r.neg}:TRUE()}
+case'P':case'N':{const t=mk(e.k=='P'?'R_TRIG':'F_TRIG');con(bsig(e.v),t,0);return{b:t,p:0}}
+case'CMP':{const m={'>':['GT',0],'>=':['GE',0],'<':['LT',0],'=':['EQ',0],'<=':['GT',1],'<>':['EQ',1]}[e.op]||['GT',0];const c=mk(m[0]);con(nsig(e.a),c,0);con(nsig(e.b),c,1);return{b:c,p:0,neg:!!m[1]}}
+case'BR':return gate('OR',e.paths.map(ser))}return null}
+function ser(a){const R=a.map(el).filter(Boolean);return gate('AND',R)}
+const setR=new Map(),rstR=new Map();
+ld.rungs.forEach(r=>{const outs=r.o;if(!outs.length)return;const one=()=>ser(r.s);let R=null;const g=()=>R||(R=one());
+outs.forEach(o=>{if(o.k=='COIL'&&coil.has(o.v)&&!mem.has(o.v)){const O=coil.get(o.v);NW.splice(0,NW.length,...NW.filter(w=>!(w.tb==O.id&&w.tp==0)));con(g(),O,0)}
+else if(o.k=='NCOIL'&&coil.has(o.v)){const O=coil.get(o.v);con({...g(),neg:!g().neg},O,0)}
+else if(o.k=='SET'||o.k=='RST'){(o.k=='SET'?setR:rstR).set(o.v,[...((o.k=='SET'?setR:rstR).get(o.v)||[]),g()])}
+else if(['TON','TOF','TP'].includes(o.k)&&fb.has(o.name))con(g(),fb.get(o.name),0);
+else if(o.k=='CTU'||o.k=='CTD'){const f=fb.get(o.name);if(f){con(g(),f,0);const rv=o.k=='CTU'?o.r:o.ld;if(rv)con(bsig(rv),f,1)}}
+else if(o.k=='MATH'&&o.op!='MOVE'&&num.has(o.dst)){const x=num.get(o.dst);con(nsig(o.a),x.b,0);con(nsig(o.b),x.b,1);if(r.s.length)W.push(`Beräkningen till ${o.dst} körs alltid i FBD, inte bara när nätverket leder ström.`)}})});
+rs.forEach((R,v)=>{const S=setR.get(v)||[];if(S.length)con(gate('OR',S),R,0);if((rstR.get(v)||[]).length)con(gate('OR',rstR.get(v)),R,1)});
+/* layout: kolumner efter djup */
+const depth=new Map(),inW=b=>NW.filter(w=>w.tb==b.id),D0=b=>{if(depth.has(b.id))return depth.get(b.id);depth.set(b.id,0);let d=0;inW(b).forEach(w=>{const s=NB.find(x=>x.id==w.fb);if(s&&s!==b)d=Math.max(d,D0(s)+1)});depth.set(b.id,d);return d};
+NB.forEach(D0);const cols=new Map();NB.forEach(b=>{const d=b.t=='IN'||b.t=='AIN'||b.t=='CONST'?0:Math.max(1,depth.get(b.id));(cols.get(d)||cols.set(d,[]).get(d)).push(b)});
+const keys=[...cols.keys()].sort((a,c)=>a-c);let x=40;keys.forEach(k=>{let y=40,wmax=0;cols.get(k).forEach(b=>{init(b);const g=geo(b);b.x=x;b.y=y;y+=g.h+30;wmax=Math.max(wmax,g.w)});x+=wmax+90});
+return{blocks:NB.map(({id,t,x,y,p,name,neg})=>({id,t,x,y,p,name,neg})),wires:NW,W}}
+function convOpen(){const toLd=view=='fbd';const empty=toLd?!blocks.filter(b=>b.t!='NOTE').length:!ld.rungs.some(r=>r.s.length||r.o.length);
+if(empty){msg(toLd?'FBD-programmet är tomt.':'Ladder-programmet är tomt.');return}
+const has=toLd?ld.rungs.some(r=>r.s.length||r.o.length):blocks.length>0;
+d2.innerHTML=`<h3>${toLd?'Kopiera till Ladder':'Kopiera till FBD'}</h3><p>${toLd?'FBD-programmet översätts till nätverk i Ladder.':'Ladder-programmet översätts till block i FBD.'} ${has?`<b>Det som finns i ${toLd?'Ladder':'FBD'} nu ersätts.</b> Ångra (Ctrl+Z) tar tillbaka det.`:''}</p><div class="row"><button class="pri" id="cvok">Kopiera</button><button data-close="1">Avbryt</button></div>`;d2.dataset.v='conv';ovl2.classList.add('open');
+$('#cvok').onclick=()=>{let r;try{r=toLd?fbdToLd():ldToFbd()}catch(e){close2();msg('Programmet kunde inte översättas.');return}
+hist.push(lastSnap);load(toLd?{ld:r.ld}:{blocks:r.blocks,wires:r.wires,groups:[]});lastSnap=snap();try{localStorage.setItem(K,lastSnap)}catch(e){}close2();setView(toLd?'ld':'fbd');
+const W=[...new Set(r.W)];if(W.length){d2.innerHTML=`<h3>Kopierat, med några saker att kontrollera</h3><ul class="ai3l">${W.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="row"><button class="pri" data-close="1">OK</button></div>`;d2.dataset.v='convw';ovl2.classList.add('open')}
+else msg(toLd?'Programmet är kopierat till Ladder. Ångra med Ctrl+Z.':'Programmet är kopierat till FBD. Använd Snygga till om du vill ordna blocken.')}}
+$('#conv').onclick=convOpen;
 /* ===== grupper ===== */
 function grpClean(){GRPS.forEach(g=>g.m=g.m.filter(id=>byId(id)));GRPS=GRPS.filter(g=>g.m.length>1)}
 function grpBox(g){const M=g.m.map(byId).filter(Boolean);if(!M.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.forEach(b=>{const q=geo(b),o=fstyle=='course'?0:12;x0=Math.min(x0,b.x-o);y0=Math.min(y0,b.y-14);x1=Math.max(x1,b.x+q.w+o);y1=Math.max(y1,b.y+q.h)});return{x:x0-16,y:y0-30,w:x1-x0+32,h:y1-y0+46}}
@@ -1042,6 +1134,7 @@ Object.assign(TRD,{'När du drar ett block flyttas det i steg om 5 och fäster m
 TRP.push([/^Gruppen (.+) är upplöst\. Blocken ligger kvar\.$/,'The group $1 is dissolved. The blocks stay where they are.'],[/^(\d+) block i gruppen\.$/,'$1 blocks in the group.'],[/^Grupp (\d+)$/,'Group $1']);
 Object.assign(TRD,{'Arkiv':'File','Visa':'View','Verktyg':'Tools','Sparade program':'Saved programs','Hjälp om ett block eller en knapp':'Help on a block or button','Kortkommandon':'Keyboard shortcuts','Skicka feedback':'Send feedback','Feedback skickas som ett ärende på GitHub. Du behöver ett gratis GitHub-konto.':'Feedback is sent as an issue on GitHub. You need a free GitHub account.','Rapportera en bugg':'Report a bug','Något fungerar inte som det ska':'Something does not work as it should','Något nytt du vill att simulatorn ska kunna':'Something new you want the simulator to do','Klicka på ett block, en del i listan eller en knapp. Esc avbryter.':'Click a block, a part in the list or a button. Esc cancels.','Det finns ingen hjälptext för det du klickade på.':'There is no help text for what you clicked.','Grupp':'Group','Dra i etiketten för att flytta hela gruppen. Klicka på den för att byta namn. Avgruppera finns under Verktyg.':'Drag the label to move the whole group. Click it to rename. Ungroup is under Tools.','Cykeltid':'Cycle time'});
 TRP.push([/^(.+) styrs av en sensor i 3D-scenen\. Stäng av Scenen styr programmets ingångar i 3D-vyn för att styra den här\.$/,'$1 is driven by a sensor in the 3D scene. Turn off The scene controls the program\'s inputs in the 3D view to control it here.']);
+Object.assign(TRD,{'Kopiera till Ladder':'Copy to Ladder','Kopiera till FBD':'Copy to FBD','FBD-programmet översätts till nätverk i Ladder.':'The FBD program is translated into Ladder networks.','Ladder-programmet översätts till block i FBD.':'The Ladder program is translated into FBD blocks.','Ångra (Ctrl+Z) tar tillbaka det.':'Undo (Ctrl+Z) brings it back.','Kopiera':'Copy','Kopierat, med några saker att kontrollera':'Copied, with a few things to check','Programmet är kopierat till Ladder. Ångra med Ctrl+Z.':'The program is copied to Ladder. Undo with Ctrl+Z.','Programmet är kopierat till FBD. Använd Snygga till om du vill ordna blocken.':'The program is copied to FBD. Use Tidy up if you want to arrange the blocks.','FBD-programmet är tomt.':'The FBD program is empty.','Ladder-programmet är tomt.':'The Ladder program is empty.','Programmet kunde inte översättas.':'The program could not be translated.'});
 const VARLIKE=new Set(['Puls','Nollställ','Fläkt','Band','Kör','Spole','Anteckning','Ledning','Signal','Värde','Typ','Namn','Text','Bredd','Summa','Produkt','Kvot','Skillnad']);
 function trS(t,el,attr){const core=t.trim();if(!core)return null;let r=TRD[core];
 if(r===undefined){for(const[re,to]of TRP){if(re.test(core)){r=core.replace(re,to);break}}}
@@ -1070,8 +1163,8 @@ addEventListener('keydown',e=>{if(e.key=='Escape'){closeMenus();if(hpick){pickEn
 $('#miol').onclick=()=>{if(view!='fbd')setView('fbd');iolOpen()};
 /* hjälp om det man klickar på */
 let hpick=false,hswallow=false;
-const BTNHELP={run:'Startar och stoppar programmet. När programmet kör beräknar PLC:n alla block ett varv i taget, om och om igen.',step:'Kör exakt ett programvarv och stannar. Bra för att följa vad som händer steg för steg.',rst:'Nollställer timers, räknare och minnen (RS/SR) utan att ändra programmet.',cyc:'Cykeltid: hur ofta PLC:n kör ett programvarv.',undo:'Ångrar den senaste ändringen. Kortkommando Ctrl+Z.',sav:'Visar programmet som text som du kan kopiera och spara i en fil, eller klistra in en sparad text och läsa in den.',shr:'Skapar en länk som öppnar en kopia av programmet.',stc:'Visar programmet som strukturerad text (ST) enligt IEC 61131-3.',clr:'Tar bort hela programmet i den vy du står i. Går att ångra.',miol:'Tabell över alla ingångar och utgångar med adress, symbol, kommentar och aktuellt värde.',grpb:'Samlar de markerade blocken i en grupp med ett namn. Dra i gruppens etikett för att flytta hela gruppen.',tidy:'Rättar upp blocken i kolumner och rader utifrån hur du har placerat dem. Du ser en förhandsvisning först.',adrv:'Visar adresser (X0, Y0) på blocken i stället för symbolnamn.',fio:'Markerar ledningar som går bakåt och skapar återkoppling. Sådana går inte att bygga i Control I/O.',zfit:'Zoomar så att hela programmet syns.'};
-const BTNHELP_EN={run:'Starts and stops the program. While running, the PLC calculates all blocks one scan at a time, over and over.',step:'Runs exactly one scan and stops. Good for following what happens step by step.',rst:'Resets timers, counters and memories (RS/SR) without changing the program.',cyc:'Cycle time: how often the PLC runs a scan.',undo:'Undoes the last change. Shortcut Ctrl+Z.',sav:'Shows the program as text you can copy and save in a file, or paste saved text and load it.',shr:'Creates a link that opens a copy of the program.',stc:'Shows the program as structured text (ST) according to IEC 61131-3.',clr:'Deletes the whole program in the current view. Can be undone.',miol:'Table of all inputs and outputs with address, symbol, comment and current value.',grpb:'Puts the selected blocks in a named group. Drag the group label to move the whole group.',tidy:'Lines the blocks up in columns and rows based on how you placed them. You see a preview first.',adrv:'Shows addresses (X0, Y0) on the blocks instead of symbol names.',fio:'Marks wires that go backwards and create feedback. These cannot be built in Control I/O.',zfit:'Zooms so the whole program is visible.'};
+const BTNHELP={conv:'Översätter programmet i den här fliken till den andra. Från FBD blir AND seriekopplade kontakter, OR parallellgrenar, RS sätt- och återställspolar, RTRIG/FTRIG flankkontakter och timers/räknare boxar. Programmet i den andra fliken ersätts, och Ångra tar tillbaka det.',run:'Startar och stoppar programmet. När programmet kör beräknar PLC:n alla block ett varv i taget, om och om igen.',step:'Kör exakt ett programvarv och stannar. Bra för att följa vad som händer steg för steg.',rst:'Nollställer timers, räknare och minnen (RS/SR) utan att ändra programmet.',cyc:'Cykeltid: hur ofta PLC:n kör ett programvarv.',undo:'Ångrar den senaste ändringen. Kortkommando Ctrl+Z.',sav:'Visar programmet som text som du kan kopiera och spara i en fil, eller klistra in en sparad text och läsa in den.',shr:'Skapar en länk som öppnar en kopia av programmet.',stc:'Visar programmet som strukturerad text (ST) enligt IEC 61131-3.',clr:'Tar bort hela programmet i den vy du står i. Går att ångra.',miol:'Tabell över alla ingångar och utgångar med adress, symbol, kommentar och aktuellt värde.',grpb:'Samlar de markerade blocken i en grupp med ett namn. Dra i gruppens etikett för att flytta hela gruppen.',tidy:'Rättar upp blocken i kolumner och rader utifrån hur du har placerat dem. Du ser en förhandsvisning först.',adrv:'Visar adresser (X0, Y0) på blocken i stället för symbolnamn.',fio:'Markerar ledningar som går bakåt och skapar återkoppling. Sådana går inte att bygga i Control I/O.',zfit:'Zoomar så att hela programmet syns.'};
+const BTNHELP_EN={conv:'Translates the program in this tab to the other one. From FBD, AND becomes contacts in series, OR parallel branches, RS set and reset coils, RTRIG/FTRIG edge contacts and timers/counters boxes. The program in the other tab is replaced, and Undo brings it back.',run:'Starts and stops the program. While running, the PLC calculates all blocks one scan at a time, over and over.',step:'Runs exactly one scan and stops. Good for following what happens step by step.',rst:'Resets timers, counters and memories (RS/SR) without changing the program.',cyc:'Cycle time: how often the PLC runs a scan.',undo:'Undoes the last change. Shortcut Ctrl+Z.',sav:'Shows the program as text you can copy and save in a file, or paste saved text and load it.',shr:'Creates a link that opens a copy of the program.',stc:'Shows the program as structured text (ST) according to IEC 61131-3.',clr:'Deletes the whole program in the current view. Can be undone.',miol:'Table of all inputs and outputs with address, symbol, comment and current value.',grpb:'Puts the selected blocks in a named group. Drag the group label to move the whole group.',tidy:'Lines the blocks up in columns and rows based on how you placed them. You see a preview first.',adrv:'Shows addresses (X0, Y0) on the blocks instead of symbol names.',fio:'Marks wires that go backwards and create feedback. These cannot be built in Control I/O.',zfit:'Zooms so the whole program is visible.'};
 function pickEnd(){hpick=false;document.body.classList.remove('hpick')}
 $('#hpick').onclick=()=>{setTimeout(()=>{hpick=true;document.body.classList.add('hpick');msg('Klicka på ett block, en del i listan eller en knapp. Esc avbryter.')},0)};
 document.addEventListener('pointerdown',e=>{if(!hpick)return;e.preventDefault();e.stopPropagation();pickEnd();hswallow=true;const t=e.target,en=typeof LANG!='undefined'&&LANG=='en';let ti='',tx='';
