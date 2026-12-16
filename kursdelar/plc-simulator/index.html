@@ -84,6 +84,9 @@ body.hpick,body.hpick *{cursor:help!important}
 .fbg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fbg button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:84px;padding:14px;text-align:left;border-radius:10px}.fbg button:hover{border-color:var(--acc)}.fbg span{color:var(--mut);font-size:13px}
 .keys{border-collapse:collapse;font-size:14px}.keys td{padding:6px 10px;border-bottom:1px solid var(--line)}.keys td:first-child{white-space:nowrap}
 .sgw{fill:none;stroke:#e5399a;stroke-width:9;stroke-opacity:.35;stroke-linecap:round;pointer-events:none}.sg{stroke:#e5399a;stroke-width:1.2;stroke-dasharray:4 3;pointer-events:none}.sgg{stroke:#e5399a;stroke-width:1.5;pointer-events:none;marker-start:none}.sgt{fill:#e5399a;pointer-events:none}.sgx{fill:#fff;font:600 10px "IBM Plex Mono",monospace;pointer-events:none}
+.ai3b{margin-top:6px;width:100%;border-color:var(--acc)!important;color:var(--acc)}.iol.mini{font-size:12px;margin:8px 0 12px}.iol.mini td,.iol.mini th{padding:4px 6px}
+.busy{display:flex;align-items:center;gap:10px;font-weight:600}.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:sp .8s linear infinite;display:inline-block}@keyframes sp{to{transform:rotate(360deg)}}
+.ai3l{margin:4px 0 10px;padding-left:18px;font-size:14px}.ai3l li{margin:3px 0}.ai3q{display:block;margin:8px 0;font-size:14px;color:var(--ink)}.ai3q textarea{margin-top:4px}
 .wire.sel .ln{stroke:var(--acc);stroke-width:4.5}
 .tmp{fill:none;stroke:var(--acc);stroke-width:2.5;stroke-dasharray:6 4;pointer-events:none}
 .sw{cursor:pointer}.sw rect{fill:var(--off)}.sw.on rect{fill:var(--on)}.sw circle.k{fill:#fff}
@@ -180,7 +183,7 @@ body[data-view=d3] .zv,body:not([data-owner="1"]) .own,body:not([data-view=fbd])
 </header>
 <p id="msg"></p>
 <main><nav class="pal fb" id="pal" aria-label="Block"></nav><nav class="pal ld" id="lpal" aria-label="Ladderdelar"></nav>
-<div class="pal d3" id="d3pal"><div class="d3w"><h3>Beskriv scenen, en del per rad</h3><textarea id="s3txt" spellcheck="false" aria-label="Scenbeskrivning"></textarea><button id="s3build">Bygg scenen</button><div id="s3err"></div>
+<div class="pal d3" id="d3pal"><div class="d3w"><h3>Beskriv scenen, en del per rad</h3><textarea id="s3txt" spellcheck="false" aria-label="Scenbeskrivning"></textarea><button id="s3build">Bygg scenen</button><button id="s3ai" class="ai3b" title="Låt Claude bygga scenen utifrån I/O-listan">✦ Bygg från I/O-listan</button><div id="s3err"></div>
 <details><summary>Så skriver du</summary><p><code>band B1 längd 8 motor Band</code><br>Ett transportband. Utgången Band startar motorn. Banden läggs efter varandra. Lägg till <code>fart 1.5</code> för annan hastighet (m/s).</p><p><code>matare M1 på B1 var 3</code><br>Lägger en låda på bandet var 3:e sekund. Med <code>matare M1 på B1 styrs av NyLåda</code> kommer en låda när utgången NyLåda går till 1.</p><p><code>sensor S1 på B1 vid 5</code><br>Fotocell 5 m in på bandet. Lägg till <code>nc</code> för omvänd signal.</p><p><code>stopp ST1 på B1 vid 6</code><br>Stoppare som fäller upp och håller lådor när utgången ST1 är 1.</p><p><code>skjutare P1 på B1 vid 6</code><br>Knuffar av lådan från bandet när utgången P1 är 1.</p><p><code>knapp Start</code>, <code>knapp Stopp nc</code>, <code>brytare Auto</code>, <code>nödstopp NS</code><br>Knappar på manöverpanelen. Nödstoppet ger 1 i vila och 0 när det är intryckt.</p><p><code>lampa Kör färg grön</code><br>Signallampa. Färger: grön, röd, gul, blå, vit.</p><p>Rader som börjar med # är kommentarer.</p></details></div></div>
 <div class="cv fb" id="cv"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="cv d3" id="d3cv"><div id="d3msg"></div></div><div class="cv ld" id="lcv"><div id="lio"></div><svg id="lsvg" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -794,7 +797,7 @@ requestAnimationFrame(loop3);
 /* 3D panel */
 function names3(){return{ins:[...sc.buttons.map(b=>b.name),...sc.sensors.map(s=>s.name)],outs:[...new Set([...sc.belts.map(b=>b.motor),...sc.stops.map(s=>s.name),...sc.pushers.map(p=>p.name),...sc.lamps.map(l=>l.name),...sc.feeders.filter(f=>f.ctl).map(f=>f.ctl)])]}}
 function progNames(){if(S3.ctrl=='ld'){const c=ldClass();return{ins:new Set([...c.inB,...c.inN]),outs:new Set([...c.outB,...c.outN])}}return{ins:new Set(blocks.filter(b=>b.t=='IN'||b.t=='AIN').map(b=>b.name)),outs:new Set(blocks.filter(b=>b.t=='OUT').map(b=>b.name))}}
-function panel3(){const n=names3();insp.innerHTML=`<h2>Koppling till PLC</h2><label>Scenen styrs av<select data-ctrl="1"><option value="ld"${S3.ctrl=='ld'?' selected':''}>Ladder-programmet</option><option value="fbd"${S3.ctrl=='fbd'?' selected':''}>FBD-programmet</option></select></label>
+function panel3(){if(AI3){insp.innerHTML=ai3Panel();ai3Bind();return}const n=names3();insp.innerHTML=`<h2>Koppling till PLC</h2><label>Scenen styrs av<select data-ctrl="1"><option value="ld"${S3.ctrl=='ld'?' selected':''}>Ladder-programmet</option><option value="fbd"${S3.ctrl=='fbd'?' selected':''}>FBD-programmet</option></select></label>
 <label class="ck" style="margin-top:12px"><input type="checkbox" data-s3on="1"${S3.on?' checked':''}>Scenen styr programmets ingångar</label><p style="margin-top:10px">Namnen i scenen kopplas till variabler med samma namn i programmet. Knappar och sensorer blir ingångar. Motorer, stopp, skjutare och lampor blir utgångar.</p>
 <h3>Sensorer och knappar (ingångar)</h3><div class="chips">${n.ins.map(x=>sc.buttons.some(b=>b.name==x)?`<button class="chip si" data-b3="${esc(x)}">${esc(x)}</button>`:`<span class="chip si" data-s3="${esc(x)}">${esc(x)}</span>`).join('')||'<span class="lh">Inga ännu.</span>'}</div>
 <h3>Aktuatorer (utgångar)</h3><div class="chips">${n.outs.map(x=>`<span class="chip ao" data-o3="${esc(x)}"><i></i>${esc(x)}</span>`).join('')||'<span class="lh">Inga ännu.</span>'}</div>
@@ -977,6 +980,56 @@ if(by){if(by.t=='a'){const v=by.v;G.push({k:'l',x1:Math.min(B.x0,by.o.x0)-12,y1:
 return{dx,dy,G}}
 function guideSvg(){if(!drag||drag.kind!='move'||!drag.G||!drag.G.length)return'';return drag.G.map(g=>{if(g.k=='w')return'';if(g.k=='l')return`<line class="sg" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/>`;
 const L=Math.round(Math.hypot(g.x2-g.x1,g.y2-g.y1)),mx=(g.x1+g.x2)/2,my=(g.y1+g.y2)/2;return`<line class="sgg" x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}"/><rect class="sgt" x="${mx-16}" y="${my-9}" width="32" height="18" rx="9"/><text class="sgx" x="${mx}" y="${my+4}" text-anchor="middle">${L}</text>`}).join('')}
+/* ===== 3D från I/O-listan med Claude ===== */
+let SMP=null;(async()=>{try{if(window.claude&&window.claude.use)SMP=await window.claude.use('sample')}catch(e){SMP=null}})();
+let AI3=null;
+const SCENE_SPEC=`Scenspråket (en del per rad, nyckelorden på svenska, # är kommentar):
+knapp NAMN            tryckknapp, slutande (1 när den trycks)
+knapp NAMN nc         tryckknapp, brytande (1 i vila, 0 när den trycks)
+brytare NAMN          vippbrytare som ligger kvar
+nödstopp NAMN         nödstopp (1 i vila, 0 när det är intryckt)
+lampa NAMN färg F     signallampa, F = grön, röd, gul, blå eller vit
+band NAMN längd L motor UTGÅNG [fart V]   transportband, L = 1–30 meter, V = 0.2–3 m/s. UTGÅNG är utgången som driver motorn. Banden läggs efter varandra i den ordning de skrivs.
+matare NAMN på BAND var SEK                lägger en låda på bandets början var SEK sekund
+matare NAMN på BAND av UTGÅNG              lägger en låda när UTGÅNG går till 1
+sensor NAMN på BAND vid M [nc]             fotocell M meter in på bandet, 1 när en låda står framför (nc: tvärtom)
+stopp NAMN på BAND vid M                   stoppare som håller lådor när utgången NAMN är 1
+skjutare NAMN på BAND vid M                knuffar av lådan när utgången NAMN är 1
+Ett band måste skrivas på en rad ovanför de delar som står på det. Alla namn måste vara unika och utan mellanslag.
+Ingångar i programmet är knappar, brytare, nödstopp och sensorer. Utgångar är bandmotorer, matare med "av", stopp, skjutare och lampor. Namnen i scenen kopplas till symbolerna i I/O-listan med exakt samma stavning.`;
+function ai3IO(){return iolRows().map(b=>({adress:b.p.adr,symbol:b.name,typ:b.t=='OUT'?'digital utgång':b.t=='AIN'?'analog ingång':'digital ingång',kontakt:b.t=='IN'?({toggle:'brytare',push:'tryckknapp slutande',nc:'tryckknapp brytande NC'}[b.p.mode]||'brytare'):'',kommentar:b.p.cmt||''}))}
+function ai3Start(){if(!SMP){msg('Det här kräver att du är inloggad på Claude.');return}const io=ai3IO();if(!io.length){msg('I/O-listan är tom. Lägg till ingångar och utgångar i FBD och beskriv dem i I/O-listan först.');return}
+AI3={io,desc:'',qa:[],round:0,busy:false,scene:'',assum:[],qs:[],err:[]};panel3()}
+async function ai3Run(){if(!AI3||AI3.busy)return;AI3.busy=true;panel3();
+const prev=AI3.scene?`\nDitt förra utkast:\n${AI3.scene}\n${AI3.err.length?'Fel som simulatorn hittade i utkastet:\n'+AI3.err.join('\n')+'\n':''}`:'';
+const qa=AI3.qa.length?'\nFrågor du har ställt och svaren:\n'+AI3.qa.map(x=>`F: ${x.q}\nS: ${x.a||'(inget svar)'}`).join('\n')+'\n':'';
+const prompt=`Du bygger en 3D-scen för en PLC-simulator i en PLC-kurs, i stil med Factory I/O. Svara på svenska.\n\n${SCENE_SPEC}\n\nI/O-listan (JSON):\n${JSON.stringify(AI3.io)}\n\nAnvändarens beskrivning av anläggningen:\n"""${AI3.desc||'(ingen beskrivning, använd I/O-listan och kommentarerna)'}"""\n${qa}${prev}\nBygg den mest troliga scenen. Använd symbolerna ur I/O-listan som namn. Hitta inte på nya ingångar eller utgångar, utom band, matare och lampor som behövs för att scenen ska fungera, och nämn dem då som antaganden. Om något i beskrivningen eller kommentarerna är oklart och påverkar scenen, gör ett rimligt antagande i utkastet och ställ en kort fråga om det (högst 3 frågor, bara sådant som verkligen spelar roll). Ställ inte samma fråga igen.\nSvara endast med JSON: {"scene":"raderna i scenspråket, separerade med \\n","antaganden":["kort mening"],"fragor":["kort fråga"],"ej_med":["symbol som inte fick plats i scenen och varför"]}`;
+try{const r=await SMP.json(prompt,{modelTier:'default'});const S=x=>typeof x=='string'?x:'';
+AI3.scene=S(r&&r.scene).replace(/\r/g,'').trim();AI3.assum=(Array.isArray(r&&r.antaganden)?r.antaganden:[]).map(S).filter(Boolean).slice(0,8);AI3.qs=(Array.isArray(r&&r.fragor)?r.fragor:[]).map(S).filter(Boolean).slice(0,3);AI3.skip=(Array.isArray(r&&r.ej_med)?r.ej_med:[]).map(S).filter(Boolean).slice(0,8);AI3.round++;
+if(AI3.scene){scText=AI3.scene;$('#s3txt').value=scText;S3.ctrl='fbd';S3.on=true;try{localStorage.setItem(K+'-ctrl','fbd');localStorage.setItem(K+'-s3on','1')}catch(e){}buildScene();AI3.err=sc.err.slice(0,8)}}
+catch(e){AI3.fail='Claude kunde inte svara just nu. Försök igen om en stund.'}AI3.busy=false;panel3()}
+function ai3Panel(){const A=AI3;let h=`<h2>Bygg från I/O-listan</h2>`;
+if(!A.round&&!A.busy){h+=`<p class="sd">Claude läser I/O-listan och bygger ett utkast till scenen. Om något är oklart får du frågor medan utkastet visas.</p>
+<table class="iol mini"><thead><tr><th>Adress</th><th>Symbol</th><th>Kommentar</th></tr></thead><tbody>${A.io.map(x=>`<tr><td class="mono">${esc(x.adress)}</td><td>${esc(x.symbol)}</td><td>${esc(x.kommentar)||'<span class="mut">–</span>'}</td></tr>`).join('')}</tbody></table>
+<label>Beskriv anläggningen (valfritt)<textarea id="ai3d" rows="4" placeholder="Till exempel: Lådor kommer på ett band. Vid S1 stannar bandet i 3 sekunder innan lådan får gå vidare.">${esc(A.desc)}</textarea></label>
+<div class="row2"><button class="pri" id="ai3go">Bygg utkast</button><button id="ai3x">Avbryt</button></div>`;return h}
+if(A.busy)return h+`<p class="busy"><i class="spin"></i>${A.round?'Claude bygger om scenen…':'Claude läser I/O-listan och bygger ett utkast…'}</p>${A.round?'':'<p class="sd">Det tar några sekunder.</p>'}`;
+if(A.fail){h+=`<p class="warn">${esc(A.fail)}</p><div class="row2"><button class="pri" id="ai3re">Försök igen</button><button id="ai3x">Stäng</button></div>`;A.fail=null;return h}
+h+=`<p class="sd">Utkast ${A.round} är byggt och visas i scenen. Texten till vänster går att ändra.</p>`;
+if(A.err.length)h+=`<p class="warn">Några rader kunde inte tolkas. Claude får se felen nästa gång.</p>`;
+if(A.assum.length)h+=`<h3>Antaganden</h3><ul class="ai3l">${A.assum.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+if(A.skip&&A.skip.length)h+=`<h3>Inte med i scenen</h3><ul class="ai3l">${A.skip.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+if(A.qs.length){h+=`<h3>Claude undrar</h3>${A.qs.map((q,i)=>`<label class="ai3q">${esc(q)}<textarea rows="2" data-ai3q="${i}"></textarea></label>`).join('')}<div class="row2"><button class="pri" id="ai3ans">Svara och bygg om</button><button id="ai3ok">Klar</button></div>`}
+else h+=`<p>Claude har inga fler frågor.</p><label>Vill du ändra något?<textarea id="ai3more" rows="2" placeholder="Till exempel: Gör bandet längre och lägg sensorn närmare slutet."></textarea></label><div class="row2"><button id="ai3again">Bygg om</button><button class="pri" id="ai3ok">Klar</button></div>`;
+return h}
+function ai3Bind(){const g=id=>insp.querySelector('#'+id);
+if(g('ai3go'))g('ai3go').onclick=()=>{AI3.desc=(g('ai3d').value||'').trim();ai3Run()};
+if(g('ai3x'))g('ai3x').onclick=()=>{AI3=null;panel3()};
+if(g('ai3re'))g('ai3re').onclick=ai3Run;
+if(g('ai3ans'))g('ai3ans').onclick=()=>{insp.querySelectorAll('[data-ai3q]').forEach(t=>AI3.qa.push({q:AI3.qs[+t.dataset.ai3q],a:t.value.trim()}));ai3Run()};
+if(g('ai3again'))g('ai3again').onclick=()=>{const v=(g('ai3more').value||'').trim();if(v)AI3.qa.push({q:'Vad vill du ändra?',a:v});scText=$('#s3txt').value;AI3.scene=scText;ai3Run()};
+if(g('ai3ok'))g('ai3ok').onclick=()=>{AI3=null;panel3();msg('Scenen är klar. Knappar och sensorer i scenen styr nu FBD-programmets ingångar.')}}
+$('#s3ai').onclick=ai3Start;
 /* ===== grupper ===== */
 function grpClean(){GRPS.forEach(g=>g.m=g.m.filter(id=>byId(id)));GRPS=GRPS.filter(g=>g.m.length>1)}
 function grpBox(g){const M=g.m.map(byId).filter(Boolean);if(!M.length)return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;M.forEach(b=>{const q=geo(b),o=fstyle=='course'?0:12;x0=Math.min(x0,b.x-o);y0=Math.min(y0,b.y-14);x1=Math.max(x1,b.x+q.w+o);y1=Math.max(y1,b.y+q.h)});return{x:x0-16,y:y0-30,w:x1-x0+32,h:y1-y0+46}}
