@@ -4,6 +4,11 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.8.0 – 2026-12-16
+- **Markera med ruta lägger till.** Varje ny ruta lägger till fler block i markeringen, i stället för att ersätta den. Ett klick på en tom yta avmarkerar.
+- **Stödlinjer när man drar.** Block flyttas i steg om 5 och fäster mot andra block. Rosa linjer visar när kanter eller mitten ligger i linje med ett annat block. En rosa markering visar när en ledning blir helt rak. Avståndsmärken (till exempel 44 | 44) visar när blocket ligger mitt emellan två andra. Det fungerar både för enskilda block och för markerade grupper.
+- Rättat: korta förklaringar delades fel vid kolon, till exempel "En aktuator:".
+
 ### 1.7.0 – 2026-12-16
 - **Enklare verktygsfält på en rad.** Kör, Ett varv, Nollställ och cykeltid ligger kvar framme. Resten är samlat i menyerna **Arkiv** (exempel, sparade program, spara/ladda, dela länk, ST-kod, rensa), **Visa** (blockstil, adresser, Factory I/O-läge, språk) och **Verktyg** (I/O-lista, gruppera, snygga till).
 - **?-menyn** uppe till höger samlar Kom igång-guiden, **Hjälp om ett block eller en knapp**, **Kortkommandon** och **Skicka feedback**.
