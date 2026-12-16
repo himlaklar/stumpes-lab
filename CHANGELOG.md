@@ -4,6 +4,9 @@ Versionsnummer: **stor.mellan.liten**. Stor = något fungerar på ett nytt sätt
 
 ## PLC-simulator
 
+### 1.2.0 – 2026-12-16
+- Shift-klick på ett block i FBD markerar alla dess kopplingar med ett blått sken. Själva ledningen behåller sin färg, så att man fortfarande ser om den är 0 eller 1. Shift-klicka på fler block för att markera deras kopplingar också. Klick utan Shift eller Esc släcker markeringen.
+
 ### 1.1.0 – 2026-12-15
 - Knapparna **Rapportera bugg** och **Önskemål** öppnar formulären i GitHub Issues.
 - Knappen **English/Svenska** byter språk på hela gränssnittet. Valet sparas i webbläsaren. Variabelnamnen i exemplen är fortfarande svenska.
